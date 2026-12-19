@@ -59,8 +59,9 @@ export function useSeasonalScene(
     }
     scene.value = handle
     applyResize()
-    if (pendingSeason ?? season.value) {
-      handle.setSeason((pendingSeason ?? season.value) as NonNullable<typeof pendingSeason>)
+    const initialSeason = pendingSeason ?? season.value
+    if (initialSeason) {
+      handle.setSeason(initialSeason)
     }
     // Re-create cleanly when the user's reduced-motion setting changes.
     mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
