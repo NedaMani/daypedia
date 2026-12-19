@@ -7,7 +7,13 @@ import {
   jalaliToDate,
   shiftJalaliMonth,
 } from '../shared/utils/jalali.ts'
-import { formatHijriDate, formatPersianDate, toFaDigits } from '../shared/utils/format.ts'
+import {
+  formatHijriDate,
+  formatHijriNumeric,
+  formatPersianDate,
+  toFaDigits,
+  zodiacSign,
+} from '../shared/utils/format.ts'
 
 describe('jalali conversion (@internationalized/date PersianCalendar)', () => {
   it('converts 2024-03-20 to 1403-01-01 (Nowruz)', () => {
@@ -73,6 +79,15 @@ describe('formatting', () => {
     const d = new Date(2026, 11, 18, 12) // 27 Azar 1405
     expect(formatPersianDate(d)).toContain('۱۴۰۵')
     expect(formatPersianDate(d)).toContain('آذر')
+  })
+
+  it('formats the numeric hijri date and zodiac sign', () => {
+    const d = new Date(2026, 11, 19, 12) // 28 Azar 1405, 9 Rajab 1448
+    expect(formatHijriNumeric(d)).toBe('۱۴۴۸/۰۷/۰۹')
+    expect(zodiacSign(d)).toBe('قوس')
+    expect(zodiacSign(new Date(2026, 2, 21, 12))).toBe('حمل')
+    expect(zodiacSign(new Date(2026, 0, 10, 12))).toBe('جدی')
+    expect(zodiacSign(new Date(2026, 1, 25, 12))).toBe('حوت')
   })
 })
 

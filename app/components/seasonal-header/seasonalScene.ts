@@ -76,6 +76,8 @@ class SeasonalScene implements SeasonalSceneHandle {
   private worldWidth = WORLD_HEIGHT
   private densityFactor = 1
   private leafScaleFactor = 1
+  private particleScaleFactor = 1
+  private readonly sceneScaleFactor: number
   private visible = true
   private running = false
   private disposed = false
@@ -83,8 +85,9 @@ class SeasonalScene implements SeasonalSceneHandle {
   private lastTime = 0
   private elapsed = 0
 
-  constructor(mount: HTMLElement, reducedMotion: boolean) {
+  constructor(mount: HTMLElement, reducedMotion: boolean, sceneScaleFactor = 1) {
     this.reducedMotion = reducedMotion
+    this.sceneScaleFactor = sceneScaleFactor
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
@@ -129,7 +132,7 @@ class SeasonalScene implements SeasonalSceneHandle {
     // leaves scale up relative to the world height (less on mobile).
     let scale = THREE.MathUtils.clamp(150 / Math.max(height, 1), 1, 1.7)
     if (width < 640) scale *= 0.68
-    return scale
+    return scale * this.sceneScaleFactor
   }
 
   private pixelRatioFor(width: number): number {
@@ -142,12 +145,15 @@ class SeasonalScene implements SeasonalSceneHandle {
     const aspect = width / height
     const nextWorldWidth = WORLD_HEIGHT * aspect
     const nextLeafScale = this.computeLeafScale(width, height)
+    const nextParticleScale = THREE.MathUtils.clamp(90 / Math.max(height, 1), 0.3, 1)
     const layoutChanged =
       Math.abs(nextWorldWidth - this.worldWidth) > WORLD_HEIGHT * 0.15 ||
-      Math.abs(nextLeafScale - this.leafScaleFactor) > 0.25
+      Math.abs(nextLeafScale - this.leafScaleFactor) > 0.25 ||
+      Math.abs(nextParticleScale - this.particleScaleFactor) > 0.25
     this.worldWidth = nextWorldWidth
     this.densityFactor = this.computeDensity(nextWorldWidth)
     this.leafScaleFactor = nextLeafScale
+    this.particleScaleFactor = nextParticleScale
     this.renderer.setPixelRatio(this.pixelRatioFor(width))
     this.renderer.setSize(width, height, false)
     this.camera.aspect = aspect
@@ -209,6 +215,8 @@ class SeasonalScene implements SeasonalSceneHandle {
         worldWidth: this.worldWidth,
         densityFactor: this.densityFactor,
         leafScaleFactor: this.leafScaleFactor,
+        particleScaleFactor: this.particleScaleFactor,
+        verticalScaleFactor: THREE.MathUtils.clamp(this.worldWidth / 9, 0.35, 1),
       })
       group.root.visible = false
       this.groups.set(season, group)
@@ -373,10 +381,10 @@ class SeasonalScene implements SeasonalSceneHandle {
  */
 export function createSeasonalScene(
   mount: HTMLElement,
-  options: { reducedMotion: boolean },
+  options: { reducedMotion: boolean; scaleFactor?: number },
 ): SeasonalSceneHandle | null {
   try {
-    return new SeasonalScene(mount, options.reducedMotion)
+    return new SeasonalScene(mount, options.reducedMotion, options.scaleFactor ?? 1)
   } catch {
     return null
   }

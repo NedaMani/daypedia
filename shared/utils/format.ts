@@ -72,6 +72,46 @@ export function formatHijriDate(date: Date): string {
   return `${toFaDigits(hijri.hd)} ${month} ${toFaDigits(hijri.hy)} ه‍.ق.`
 }
 
+/**
+ * Numeric Iranian Hijri date with Persian digits, e.g. «۱۴۰۸/۰۷/۰۹».
+ * Same estehlal dataset as `formatHijriDate`; empty outside 1340–1448 AH.
+ */
+export function formatHijriNumeric(date: Date): string {
+  const hijri = iranHijri.gregorianToHijri(date.getFullYear(), date.getMonth() + 1, date.getDate())
+  if (!hijri) return ''
+  const mm = toFaDigits(String(hijri.hm).padStart(2, '0'))
+  const dd = toFaDigits(String(hijri.hd).padStart(2, '0'))
+  return `${toFaDigits(hijri.hy)}/${mm}/${dd}`
+}
+
+/** Zodiac sign start dates (Gregorian month/day, tropical convention), Jan→Dec. */
+const ZODIAC_STARTS: readonly (readonly [number, number, string])[] = [
+  [1, 21, 'دلو'],
+  [2, 19, 'حوت'],
+  [3, 21, 'حمل'],
+  [4, 21, 'ثور'],
+  [5, 21, 'جوزا'],
+  [6, 22, 'سرطان'],
+  [7, 23, 'اسد'],
+  [8, 23, 'سنبله'],
+  [9, 23, 'میزان'],
+  [10, 24, 'عقرب'],
+  [11, 23, 'قوس'],
+  [12, 22, 'جدی'],
+]
+
+/** Zodiac sign (برج فلکی) for a date, e.g. 28 Azar → «قوس». */
+export function zodiacSign(date: Date): string {
+  const month = date.getMonth() + 1
+  const day = date.getDate()
+  // Dec 22 – Jan 20 is جدی, which wraps the year boundary.
+  let sign = 'جدی'
+  for (const [startMonth, startDay, name] of ZODIAC_STARTS) {
+    if (month > startMonth || (month === startMonth && day >= startDay)) sign = name
+  }
+  return sign
+}
+
 /** 24-hour clock with Persian digits, e.g. «۱۴:۰۵:۰۹» */
 export function formatPersianTime(date: Date): string {
   return persianTime.format(date)

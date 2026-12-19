@@ -112,7 +112,7 @@ function addBranches(args: BuilderArgs): THREE.CatmullRomCurve3[] {
   for (let i = 0; i < swagCount; i++) {
     const x0 = -worldWidth / 2 - 0.6 + i * segmentWidth
     const y0 = top + 0.18 - rng() * 0.25
-    const droop = 0.45 + rng() * 0.85
+    const droop = (0.45 + rng() * 0.85) * ctx.verticalScaleFactor
     const zBase = -0.1 - rng() * 0.9
     const points: THREE.Vector3[] = []
     for (let sIdx = 0; sIdx <= 5; sIdx++) {
@@ -125,15 +125,30 @@ function addBranches(args: BuilderArgs): THREE.CatmullRomCurve3[] {
         ),
       )
     }
-    addTube(new THREE.CatmullRomCurve3(points), 0.018 + rng() * 0.014)
+    addTube(
+      new THREE.CatmullRomCurve3(points),
+      (0.018 + rng() * 0.014) * (0.55 + 0.45 * ctx.verticalScaleFactor),
+    )
   }
 
   for (const side of [-1, 1] as const) {
     const corner = new THREE.CatmullRomCurve3([
       new THREE.Vector3(side * (worldWidth / 2 + 0.4), top + 0.25, -0.25),
-      new THREE.Vector3(side * (worldWidth / 2 - 0.5), top - 0.4, -0.1),
-      new THREE.Vector3(side * (worldWidth / 2 - 0.9), top - 0.95, 0),
-      new THREE.Vector3(side * (worldWidth / 2 - 1.15), top - 1.55, 0),
+      new THREE.Vector3(
+        side * (worldWidth / 2 - 0.5 * ctx.verticalScaleFactor),
+        top - 0.4 * ctx.verticalScaleFactor,
+        -0.1,
+      ),
+      new THREE.Vector3(
+        side * (worldWidth / 2 - 0.9 * ctx.verticalScaleFactor),
+        top - 0.95 * ctx.verticalScaleFactor,
+        0,
+      ),
+      new THREE.Vector3(
+        side * (worldWidth / 2 - 1.15 * ctx.verticalScaleFactor),
+        top - 1.55 * ctx.verticalScaleFactor,
+        0,
+      ),
     ])
     addTube(corner, 0.028)
   }
@@ -177,7 +192,7 @@ function addCanopy(args: BuilderArgs & { curves: THREE.CatmullRomCurve3[] }): {
     const item: CanopyItem = {
       position: new THREE.Vector3(
         x,
-        anchor.y - rng() * rng() * 1.25 * hangDepth,
+        anchor.y - rng() * rng() * 1.25 * hangDepth * ctx.verticalScaleFactor,
         anchor.z + (rng() - 0.5) * 1.1,
       ),
       rotation: new THREE.Euler(
@@ -230,7 +245,7 @@ function addClusters(args: BuilderArgs & { curves: THREE.CatmullRomCurve3[] }): 
     const scale = (0.6 + rng() * 0.9) * ctx.leafScaleFactor
     dummy.position.set(
       anchor.x + (rng() - 0.5) * 0.6,
-      anchor.y - 0.1 - rng() * rng() * 0.9,
+      anchor.y - 0.1 - rng() * rng() * 0.9 * ctx.verticalScaleFactor,
       anchor.z + 0.12 + rng() * 0.3,
     )
     dummy.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI)
@@ -306,7 +321,7 @@ function addParticles(args: BuilderArgs): {
     fadeMaterials,
     new THREE.PointsMaterial({
       color: config.particleColor,
-      size: config.particleSize,
+      size: config.particleSize * ctx.particleScaleFactor,
       map: ctx.radialTexture,
       transparent: true,
       opacity: 0.85,

@@ -56,4 +56,6 @@ export interface SeasonalBuildContext {
   worldWidth: number
   densityFactor: number
   leafScaleFactor: number
+  particleScaleFactor: number
+  verticalScaleFactor: number
 }
