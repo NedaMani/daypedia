@@ -9,7 +9,10 @@
 - Nuxt 4 + Vue 3 (Composition API، `<script setup lang="ts">`) + TypeScript strict
 - Tailwind CSS 4 (پلاگین Vite، پیکربندی CSS-first در `app/assets/css/main.css`)
 - آیکون‌ها: `@nuxt/icon` با مجموعه محلی Lucide
-- تاریخ: `jalaali-js` برای تبدیل شمسی/میلادی، `Intl.DateTimeFormat` برای قالب‌بندی و تقویم قمری (ام‌القری)
+- کامپوننت‌های UI: **shadcn-vue** (Reka UI) در `app/components/ui/`؛ تقویم اصلی روی پرimitivesهای `ui/calendar` با `CalendarDate` فارسی سوار است
+- فونت: **استعداد (Estedad)** متغیر و خودمیزبان (`@fontsource-variable/estedad`، مجوز OFL)؛ جایگزین آزادِ ایران‌سنسِ استفاده‌شده در time.ir
+- تاریخ: `@internationalized/date` (`PersianCalendar`/`GregorianCalendar`) برای تبدیل شمسی/میلادی، `iran-estehlal` برای قمری ایرانی (داده ۱۳۴۰–۱۴۴۸ قمری؛ خارج از بازه `null` و بدون fallback ساختگی)، `Intl.DateTimeFormat` برای قالب‌بندی
+- لینت و فرمت: **Oxlint** با پریست سخت‌گیر `@fullstacksjs/oxlint-config` (`strict` + `typeAware` + پلاگین Vue) در `oxlint.config.ts` و **Oxfmt** در `.oxfmtrc.json` — ESLint کاملاً حذف شده است
 - مدیر بسته: **pnpm** (اسکریپت‌های build فقط برای `esbuild` در `pnpm-workspace.yaml` مجاز شده‌اند)
 
 ## قوانین پروژه
@@ -24,7 +27,7 @@
 ## بررسی قبل از commit
 
 ```bash
-pnpm lint && pnpm typecheck && pnpm test && pnpm build
+pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build
 ```
 
 ## عنوان‌ها و نام کامپوننت‌ها

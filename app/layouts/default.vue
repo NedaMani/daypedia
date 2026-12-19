@@ -1,7 +1,8 @@
 <script setup lang="ts">
 useSeoMeta({
   title: 'دی‌پدیا | تقویم شمسی، ساعت زنده و تبدیل تاریخ',
-  description: 'تقویم شمسی امروز، ساعت زنده ایران، مناسبت‌های روزانه، اوقات شرعی و تبدیل تاریخ شمسی، میلادی و قمری در دی‌پدیا.',
+  description:
+    'تقویم شمسی امروز، ساعت زنده ایران، مناسبت‌های روزانه، اوقات شرعی و تبدیل تاریخ شمسی، میلادی و قمری در دی‌پدیا.',
   ogTitle: 'دی‌پدیا | تقویم و ساعت ایران',
   ogDescription: 'تقویم شمسی امروز، ساعت زنده، مناسبت‌ها و تبدیل تاریخ در دی‌پدیا.',
   ogType: 'website',
@@ -18,7 +19,7 @@ useSeoMeta({
       پرش به محتوای اصلی
     </a>
     <LayoutAppHeader />
-    <main id="main" class="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
+    <main id="main" class="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6">
       <slot />
     </main>
     <LayoutAppFooter />

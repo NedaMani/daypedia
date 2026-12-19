@@ -1,6 +1,28 @@
+import { createIranEstehlal } from 'iran-estehlal'
+
+const iranHijri = createIranEstehlal()
+
+/** Hijri month names (Iranian estehlal lunar reckoning). */
+const HIJRI_MONTHS = [
+  'محرم',
+  'صفر',
+  'ربیع‌الاول',
+  'ربیع‌الثانی',
+  'جمادی‌الاول',
+  'جمادی‌الثانی',
+  'رجب',
+  'شعبان',
+  'رمضان',
+  'شوال',
+  'ذی‌القعده',
+  'ذی‌الحجه',
+] as const
+
+const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹'
+
 /** Persian (Farsi) digits for display. */
 export function toFaDigits(value: string | number): string {
-  return String(value).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]!)
+  return String(value).replace(/\d/gu, (d) => FA_DIGITS[Number(d)] ?? d)
 }
 
 const persianDate = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
@@ -10,12 +32,6 @@ const persianDate = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
 })
 
 const gregorianDate = new Intl.DateTimeFormat('fa-IR-u-ca-gregory', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-})
-
-const hijriDate = new Intl.DateTimeFormat('fa-IR-u-ca-islamic-umalqura', {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
@@ -42,9 +58,18 @@ export function formatGregorianDate(date: Date): string {
   return gregorianDate.format(date)
 }
 
-/** Lunar Hijri date via the Umm al-Qura calendar, e.g. «۹ رجب ۱۴۴۸ ه‍.ق.» */
+/**
+ * Iranian Hijri (estehlal) date, e.g. «۸ رجب ۱۴۴۸ ه‍.ق.».
+ *
+ * `iran-estehlal` ships observed month lengths for 1340–1448 AH and returns
+ * `null` outside that dataset. We surface that honestly as an empty string
+ * instead of inventing a fallback calculation.
+ */
 export function formatHijriDate(date: Date): string {
-  return hijriDate.format(date)
+  const hijri = iranHijri.gregorianToHijri(date.getFullYear(), date.getMonth() + 1, date.getDate())
+  if (!hijri) return ''
+  const month: string = HIJRI_MONTHS[hijri.hm - 1] ?? ''
+  return `${toFaDigits(hijri.hd)} ${month} ${toFaDigits(hijri.hy)} ه‍.ق.`
 }
 
 /** 24-hour clock with Persian digits, e.g. «۱۴:۰۵:۰۹» */

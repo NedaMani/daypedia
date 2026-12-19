@@ -13,25 +13,27 @@ pnpm dev        # اجرای محیط توسعه روی http://localhost:3000
 
 اسکریپت‌ها:
 
-| دستور | توضیح |
-| --- | --- |
-| `pnpm dev` | سرور توسعه |
-| `pnpm build` | بیلد production |
-| `pnpm preview` | پیش‌نمایش بیلد production |
-| `pnpm lint` | ESLint |
-| `pnpm typecheck` | بررسی تایپ (Vue + TypeScript) |
-| `pnpm test` | تست‌های Vitest برای منطق تاریخ |
+| دستور               | توضیح                         |
+| ------------------- | ----------------------------- |
+| `pnpm dev`          | سرور توسعه                    |
+| `pnpm build`        | بیلد production               |
+| `pnpm preview`      | پیش‌نمایش بیلد production      |
+| `pnpm lint`         | Oxlint (پریست سخت‌گیر)         |
+| `pnpm format`       | Oxfmt — فرمت کل پروژه         |
+| `pnpm format:check` | بررسی فرمت بدون تغییر فایل    |
+| `pnpm typecheck`    | بررسی تایپ (Vue + TypeScript) |
+| `pnpm test`         | تست‌های Vitest برای منطق تاریخ |
 
 ## معماری
 
-- `app/` — اپلیکیشن Nuxt (`components`، `composables`، `layouts`، `pages`)
-- `shared/types` و `shared/utils` — منطق خالص و مستقل از UI (تبدیل جلالی با `jalaali-js`، قالب‌بندی با `Intl`)
+- `app/` — اپلیکیشن Nuxt (`components`، `composables`، `layouts`، `pages`)؛ کامپوننت‌های پایه UI با **shadcn-vue** در `app/components/ui/` و تقویم اصلی روی پرimitivesهای Calendar آن (مبتنی بر Reka UI)
+- `shared/types` و `shared/utils` — منطق خالص و مستقل از UI (تقویم فارسی و میلادی با `@internationalized/date`، تاریخ قمری ایرانی با `iran-estehlal`، قالب‌بندی با `Intl`)
 - `server/api` — مسیرهای سمت سرور (در حال حاضر: `GET /api/health`)
 - `tests/` — تست واحد منطق مشترک تاریخ
 
 ## وضعیت پیاده‌سازی
 
-- ✅ ساعت زنده و تاریخ شمسی/میلادی/قمری (قمری با تقویم ام‌القری در `Intl`)
+- ✅ ساعت زنده و تاریخ شمسی/میلادی/قمری (قمری ایرانی/استهلال با `iran-estehlal`؛ داده آن بازه ۱۳۴۰ تا ۱۴۴۸ قمری را پوشش می‌دهد و خارج از آن تاریخ قمری خالی نمایش داده می‌شود)
 - ✅ تقویم ماه شمسی با ناوبری ماه قبل/بعد، نشان «امروز» و برجسته‌سازی جمعه‌ها
 - ✅ مبدل تاریخ شمسی ↔ میلادی ↔ قمری (کاملاً کاربردی)
 - 🚧 مناسبت‌های امروز: **داده نمونه** (با برچسب مشخص) — اتصال به منبع معتبر در مراحل بعد
@@ -39,7 +41,9 @@ pnpm dev        # اجرای محیط توسعه روی http://localhost:3000
 
 ## فونت
 
-فونت وزیرمتن (نسخه متغیر، خودمیزبان در `app/assets/fonts/`) با `font-display: swap` بارگذاری می‌شود.
+فونت **استعداد (Estedad)** نسخه متغیر، خودمیزبان از پکیج `@fontsource-variable/estedad` با `font-display: swap` بارگذاری می‌شود. مجوز: SIL Open Font License 1.1.
+
+دلیل انتخاب: سایت مرجع `time.ir` از فونت تجاری ایران‌سنس (`iranSansFont`) استفاده می‌کند که به‌صورت قانونی قابل خودمیزبان‌سازی نیست؛ استعداد یک فونت فارسی حرفه‌ایِ آزاد با شخصیت انسانی، باز و کم‌کنتراست نزدیک به ایران‌سنس است و بازه وزنی کامل (۱۰۰ تا ۹۰۰) برای تیترها و اعداد تقویم دارد.
 
 ## مجوز
 

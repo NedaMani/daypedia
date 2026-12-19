@@ -13,9 +13,15 @@ const sampleOccasions: DayOccasion[] = [
 </script>
 
 <template>
-  <UiSectionCard title="مناسبت‌های امروز" subtitle="تقویم رویدادهای شمسی و میلادی" anchor-id="occasions">
+  <SectionCard
+    title="مناسبت‌های امروز"
+    subtitle="تقویم رویدادهای شمسی و میلادی"
+    anchor-id="occasions"
+  >
     <template #action>
-      <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200">
+      <span
+        class="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200"
+      >
         <Icon name="lucide:flask-conical" class="size-3.5" aria-hidden="true" />
         داده نمونه
       </span>
@@ -29,23 +35,28 @@ const sampleOccasions: DayOccasion[] = [
       >
         <span
           class="grid size-10 shrink-0 place-items-center rounded-lg"
-          :class="occasion.kind === 'persian' ? 'bg-teal-soft text-teal-dark' : 'bg-navy/5 text-navy'"
+          :class="
+            occasion.kind === 'persian' ? 'bg-teal-soft text-teal-dark' : 'bg-navy/5 text-navy'
+          "
           aria-hidden="true"
         >
-          <Icon :name="occasion.kind === 'persian' ? 'lucide:sparkles' : 'lucide:globe-2'" class="size-5" />
+          <Icon
+            :name="occasion.kind === 'persian' ? 'lucide:sparkles' : 'lucide:globe-2'"
+            class="size-5"
+          />
         </span>
         <span class="min-w-0">
           <span class="block truncate font-medium text-ink">{{ occasion.title }}</span>
-          <span class="text-xs text-muted">
+          <span class="text-xs text-muted-foreground">
             {{ occasion.kind === 'persian' ? 'مناسبت ایرانی/شمسی' : 'مناسبت بین‌المللی' }}
           </span>
         </span>
       </li>
     </ul>
 
-    <p class="mt-4 text-xs leading-6 text-muted">
-      این بخش در نسخه نخست با داده نمونه چیدمان رابط کاربری را نشان می‌دهد و پس از اتصال به
-      منبع معتبر مناسبت‌ها، جایگزین خواهد شد.
+    <p class="mt-4 text-xs leading-6 text-muted-foreground">
+      این بخش در نسخه نخست با داده نمونه چیدمان رابط کاربری را نشان می‌دهد و پس از اتصال به منبع
+      معتبر مناسبت‌ها، جایگزین خواهد شد.
     </p>
-  </UiSectionCard>
+  </SectionCard>
 </template>

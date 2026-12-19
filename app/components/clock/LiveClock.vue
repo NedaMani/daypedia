@@ -32,9 +32,13 @@ const hijriDate = computed(() => (now.value ? formatHijriDate(now.value) : ''))
     />
 
     <div class="relative mx-auto max-w-2xl text-center">
-      <p class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/85">
+      <p
+        class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/85"
+      >
         <span class="relative flex size-2" aria-hidden="true">
-          <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal opacity-60" />
+          <span
+            class="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal opacity-60"
+          />
           <span class="relative inline-flex size-2 rounded-full bg-teal" />
         </span>
         ساعت رسمی ایران — زنده
