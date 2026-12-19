@@ -31,6 +31,10 @@ const heading = computed(() => {
   if (!props.date) return 'روز انتخاب‌شده'
   return formatPersianWeekday(props.date)
 })
+
+/** Real Iranian occasions for the selected day (same source as امروز). */
+const selectedJalali = computed(() => props.jalali)
+const { occasions: dayOccasions, status: occasionsStatus } = useOccasionsFor(selectedJalali)
 </script>
 
 <template>
@@ -61,20 +65,45 @@ const heading = computed(() => {
       </div>
     </dl>
 
-    <!-- C. Informational Message: Compact footer -->
+    <!-- C. Occasions of the selected day (real data, same source as امروز) -->
     <footer class="mt-3 pt-3 border-t border-border/50">
-      <p class="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
+      <p v-if="isFriday" class="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
         <Icon
           name="lucide:info"
           class="mt-0.5 size-3.5 shrink-0 text-muted-foreground/70"
           aria-hidden="true"
         />
-        <span class="flex-1">
-          <template v-if="isFriday">این روز جمعه و تعطیل هفتگی است.</template>
-          <template v-else>برای این روز مناسبت خاصی ثبت نشده است.</template>
-          <br class="hidden sm:block" />
-          داده مناسبت‌های رسمی هنوز به Daypedia متصل نیست.
-        </span>
+        <span>این روز جمعه و تعطیل هفتگی است.</span>
+      </p>
+      <ul v-if="dayOccasions.length > 0" class="mt-2 space-y-1.5" aria-label="مناسبت‌های این روز">
+        <li
+          v-for="occasion in dayOccasions"
+          :key="occasion.slug"
+          class="flex items-center gap-2 text-xs leading-5"
+        >
+          <Icon
+            name="lucide:sparkles"
+            class="size-3.5 shrink-0 text-teal-dark"
+            aria-hidden="true"
+          />
+          <span class="font-medium text-ink">{{ occasion.title }}</span>
+          <span class="text-muted-foreground">(تعطیل رسمی)</span>
+        </li>
+      </ul>
+      <p
+        v-else-if="occasionsStatus === 'loading' || occasionsStatus === 'idle'"
+        class="mt-2 text-xs leading-5 text-muted-foreground"
+      >
+        در حال دریافت مناسبت‌های این روز…
+      </p>
+      <p
+        v-else-if="occasionsStatus === 'error'"
+        class="mt-2 text-xs leading-5 text-muted-foreground"
+      >
+        مناسبت‌های این روز از سرویس دریافت نشد.
+      </p>
+      <p v-else class="mt-2 text-xs leading-5 text-muted-foreground">
+        مناسبت رسمی ثبت‌شده‌ای برای این روز در منبع نیست.
       </p>
     </footer>
   </section>
