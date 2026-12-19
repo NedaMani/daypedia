@@ -9,7 +9,7 @@ import {
   toFaDigits,
   zodiacSign,
 } from '#shared/utils/format'
-import { dateToJalali, jalaliMonthLength } from '#shared/utils/jalali'
+import { dateToJalali, jalaliMonthLength, tehranDateTime } from '#shared/utils/jalali'
 
 const now = useNow()
 
@@ -27,11 +27,11 @@ const jalaliNumeric = computed(() => {
   const dd = String(j.jd).padStart(2, '0')
   return toFaDigits(`${j.jy}/${mm}/${dd}`)
 })
-const gregorianNumeric = computed(() =>
-  now.value
-    ? `${now.value.getFullYear()}-${String(now.value.getMonth() + 1).padStart(2, '0')}-${String(now.value.getDate()).padStart(2, '0')}`
-    : '',
-)
+const gregorianNumeric = computed(() => {
+  if (!now.value) return ''
+  const t = tehranDateTime(now.value)
+  return `${t.year}-${String(t.month).padStart(2, '0')}-${String(t.day).padStart(2, '0')}`
+})
 const hijriNumeric = computed(() => (now.value ? formatHijriNumeric(now.value) : ''))
 const zodiac = computed(() => (now.value ? zodiacSign(now.value) : ''))
 

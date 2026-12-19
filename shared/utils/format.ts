@@ -1,4 +1,5 @@
 import { createIranEstehlal } from 'iran-estehlal'
+import { TEHRAN_TIME_ZONE, tehranDateTime } from './jalali.ts'
 
 const iranHijri = createIranEstehlal()
 
@@ -29,12 +30,14 @@ const persianDate = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
+  timeZone: TEHRAN_TIME_ZONE,
 })
 
 const gregorianDate = new Intl.DateTimeFormat('fa-IR-u-ca-gregory', {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
+  timeZone: TEHRAN_TIME_ZONE,
 })
 
 const persianTime = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
@@ -42,10 +45,12 @@ const persianTime = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
   minute: '2-digit',
   second: '2-digit',
   hourCycle: 'h23',
+  timeZone: TEHRAN_TIME_ZONE,
 })
 
 const persianWeekday = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
   weekday: 'long',
+  timeZone: TEHRAN_TIME_ZONE,
 })
 
 /** e.g. «جمعه ۲۷ آذر ۱۴۰۵» */
@@ -66,7 +71,8 @@ export function formatGregorianDate(date: Date): string {
  * instead of inventing a fallback calculation.
  */
 export function formatHijriDate(date: Date): string {
-  const hijri = iranHijri.gregorianToHijri(date.getFullYear(), date.getMonth() + 1, date.getDate())
+  const t = tehranDateTime(date)
+  const hijri = iranHijri.gregorianToHijri(t.year, t.month, t.day)
   if (!hijri) return ''
   const month: string = HIJRI_MONTHS[hijri.hm - 1] ?? ''
   return `${toFaDigits(hijri.hd)} ${month} ${toFaDigits(hijri.hy)} ه‍.ق.`
@@ -77,7 +83,8 @@ export function formatHijriDate(date: Date): string {
  * Same estehlal dataset as `formatHijriDate`; empty outside 1340–1448 AH.
  */
 export function formatHijriNumeric(date: Date): string {
-  const hijri = iranHijri.gregorianToHijri(date.getFullYear(), date.getMonth() + 1, date.getDate())
+  const t = tehranDateTime(date)
+  const hijri = iranHijri.gregorianToHijri(t.year, t.month, t.day)
   if (!hijri) return ''
   const mm = toFaDigits(String(hijri.hm).padStart(2, '0'))
   const dd = toFaDigits(String(hijri.hd).padStart(2, '0'))

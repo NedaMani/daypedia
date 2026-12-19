@@ -10,6 +10,52 @@ import type { CalendarCell, JalaliDate } from '../types/date'
 const persianCalendar = new PersianCalendar()
 const gregorianCalendar = new GregorianCalendar()
 
+/** Daypedia always runs on Iran time, wherever the visitor is. */
+export const TEHRAN_TIME_ZONE = 'Asia/Tehran'
+
+const tehranFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TEHRAN_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+})
+
+export interface TehranDateTime {
+  year: number
+  month: number
+  day: number
+  hour: number
+  minute: number
+  second: number
+}
+
+/** Wall-clock fields of an instant in Asia/Tehran. */
+export function tehranDateTime(date: Date): TehranDateTime {
+  const fields: Record<string, number> = {}
+  for (const part of tehranFormatter.formatToParts(date)) {
+    if (part.type !== 'literal') fields[part.type] = Number(part.value)
+  }
+  return {
+    year: fields.year ?? 0,
+    month: fields.month ?? 0,
+    day: fields.day ?? 0,
+    hour: fields.hour ?? 0,
+    minute: fields.minute ?? 0,
+    second: fields.second ?? 0,
+  }
+}
+
+/** Offset of Asia/Tehran from UTC at the given instant, in milliseconds. */
+function tehranOffsetMs(at: Date): number {
+  const t = tehranDateTime(at)
+  const asUtc = Date.UTC(t.year, t.month - 1, t.day, t.hour, t.minute, t.second)
+  return asUtc - Math.floor(at.getTime() / 1000) * 1000
+}
+
 /** Jalali month names, order matches `jm` 1–12. */
 export const JALALI_MONTHS = [
   'فروردین',
@@ -51,25 +97,22 @@ export function isLeapJalaliYear(jy: number): boolean {
   return jalaliMonthLength(jy, 12) === 30
 }
 
-/** Convert a JS Date to its Jalali date (local timezone, as before). */
+/** Convert a JS Date to its Jalali date in Asia/Tehran (Iran time). */
 export function dateToJalali(date: Date): JalaliDate {
-  const gregorian = new CalendarDate(
-    gregorianCalendar,
-    date.getFullYear(),
-    date.getMonth() + 1,
-    date.getDate(),
-  )
+  const t = tehranDateTime(date)
+  const gregorian = new CalendarDate(gregorianCalendar, t.year, t.month, t.day)
   const persian = toCalendar(gregorian, persianCalendar)
   return { jy: persian.year, jm: persian.month, jd: persian.day }
 }
 
-/** Convert a Jalali date to a JS Date at local noon (avoids DST midnight edges). */
+/** Convert a Jalali date to the JS Date at noon in Asia/Tehran. */
 export function jalaliToDate(j: JalaliDate): Date {
   const gregorian = toCalendar(
     new CalendarDate(persianCalendar, j.jy, j.jm, j.jd),
     gregorianCalendar,
   )
-  return new Date(gregorian.year, gregorian.month - 1, gregorian.day, 12, 0, 0, 0)
+  const utcNoon = Date.UTC(gregorian.year, gregorian.month - 1, gregorian.day, 12, 0, 0)
+  return new Date(utcNoon - tehranOffsetMs(new Date(utcNoon)))
 }
 
 /** Gregorian fields of a Jalali date (for the small day number in the grid). */

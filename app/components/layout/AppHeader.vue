@@ -5,7 +5,6 @@ const links = [
   { label: 'تقویم', href: '#calendar' },
   { label: 'مناسبت‌ها', href: '#occasions' },
   { label: 'اوقات شرعی', href: '#prayer-times' },
-  { label: 'تبدیل تاریخ', href: '#converter' },
 ]
 
 function closeMenu() {
@@ -21,7 +20,7 @@ function closeMenu() {
       class="relative z-10 mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 [text-shadow:0_1px_2px_rgb(255_255_255/0.9),0_0_6px_rgb(255_255_255/0.7)] sm:px-6"
     >
       <!-- Brand -->
-      <a href="#top" class="flex items-center gap-2.5" aria-label="دی‌پدیا — بازگشت به بالای صفحه">
+      <a href="#top" class="flex items-center gap-2.5" aria-label="Daypedia — بازگشت به بالای صفحه">
         <span
           class="grid size-10 place-items-center rounded-xl bg-navy text-white shadow-card"
           aria-hidden="true"
@@ -29,7 +28,7 @@ function closeMenu() {
           <Icon name="lucide:calendar-days" class="size-5" />
         </span>
         <span class="leading-tight">
-          <span class="block text-lg font-extrabold text-navy">دی‌پدیا</span>
+          <span class="block text-lg font-extrabold text-navy" dir="ltr">Daypedia</span>
           <span class="block text-[11px] text-muted-foreground">تقویم و ساعت ایران</span>
         </span>
       </a>

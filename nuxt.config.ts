@@ -29,19 +29,19 @@ export default defineNuxtConfig({
         lang: 'fa',
         dir: 'rtl',
       },
-      title: 'دی‌پدیا | تقویم و ساعت ایران',
+      title: 'Daypedia | تقویم و ساعت ایران',
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         {
           name: 'description',
-          content: 'تقویم شمسی، ساعت زنده، مناسبت‌های روزانه، اوقات شرعی و تبدیل تاریخ در دی‌پدیا.',
+          content: 'تقویم شمسی، ساعت زنده ایران، مناسبت‌های روزانه و اوقات شرعی در Daypedia.',
         },
         { name: 'theme-color', content: '#172554' },
-        { property: 'og:title', content: 'دی‌پدیا | تقویم و ساعت ایران' },
+        { property: 'og:title', content: 'Daypedia | تقویم و ساعت ایران' },
         {
           property: 'og:description',
-          content: 'تقویم شمسی امروز، ساعت زنده، مناسبت‌ها و تبدیل تاریخ شمسی، میلادی و قمری.',
+          content: 'تقویم شمسی امروز، ساعت زنده ایران، مناسبت‌ها و اوقات شرعی.',
         },
         { property: 'og:type', content: 'website' },
         { property: 'og:locale', content: 'fa_IR' },

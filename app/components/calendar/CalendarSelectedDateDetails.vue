@@ -73,7 +73,7 @@ const heading = computed(() => {
           <template v-if="isFriday">این روز جمعه و تعطیل هفتگی است.</template>
           <template v-else>برای این روز مناسبت خاصی ثبت نشده است.</template>
           <br class="hidden sm:block" />
-          داده مناسبت‌های رسمی هنوز به دی‌پدیا متصل نیست.
+          داده مناسبت‌های رسمی هنوز به Daypedia متصل نیست.
         </span>
       </p>
     </footer>

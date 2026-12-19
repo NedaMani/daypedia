@@ -1,6 +1,6 @@
 export default defineAppConfig({
   site: {
-    name: 'دی‌پدیا',
+    name: 'Daypedia',
     tagline: 'تقویم و ساعت ایران',
   },
 })

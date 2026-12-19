@@ -11,6 +11,7 @@ import {
   formatHijriDate,
   formatHijriNumeric,
   formatPersianDate,
+  formatPersianTime,
   toFaDigits,
   zodiacSign,
 } from '../shared/utils/format.ts'
@@ -25,6 +26,18 @@ describe('jalali conversion (@internationalized/date PersianCalendar)', () => {
     const date = jalaliToDate({ jy: 1405, jm: 9, jd: 27 })
     expect(dateToJalali(date)).toEqual({ jy: 1405, jm: 9, jd: 27 })
     expect([date.getFullYear(), date.getMonth() + 1, date.getDate()]).toEqual([2026, 12, 18])
+  })
+
+  it('always uses Asia/Tehran, whatever the machine timezone is', () => {
+    // 2026-12-19T20:29Z is 23:59 on 28 Azar in Tehran; 21:30Z crosses midnight.
+    expect(dateToJalali(new Date('2026-12-19T20:29:00Z'))).toEqual({ jy: 1405, jm: 9, jd: 28 })
+    expect(dateToJalali(new Date('2026-12-19T21:30:00Z'))).toEqual({ jy: 1405, jm: 9, jd: 29 })
+    // Round-trip: Tehran noon of 28 Azar formats back to the same Jalali date.
+    expect(dateToJalali(jalaliToDate({ jy: 1405, jm: 9, jd: 28 }))).toEqual({
+      jy: 1405,
+      jm: 9,
+      jd: 28,
+    })
   })
 
   it('knows leap years and Esfand length', () => {
@@ -79,6 +92,11 @@ describe('formatting', () => {
     const d = new Date(2026, 11, 18, 12) // 27 Azar 1405
     expect(formatPersianDate(d)).toContain('۱۴۰۵')
     expect(formatPersianDate(d)).toContain('آذر')
+  })
+
+  it('formats time in Asia/Tehran regardless of machine timezone', () => {
+    // 00:00 UTC is 03:30 in Tehran.
+    expect(formatPersianTime(new Date('2026-12-19T00:00:00Z'))).toContain('۰۳:۳۰')
   })
 
   it('formats the numeric hijri date and zodiac sign', () => {

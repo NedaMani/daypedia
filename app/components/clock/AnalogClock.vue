@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { SEASON_CONFIG } from '~/components/seasonal-header/seasonalConfig.ts'
 import { handAngles, type HandAngles } from '#shared/utils/analogClock'
+import { tehranDateTime } from '#shared/utils/jalali'
 
 /**
  * Analog clock face (like the reference): numerals, tick marks and hands
@@ -59,18 +60,13 @@ let observer: IntersectionObserver | undefined = undefined
 
 function tick(): void {
   if (!running) return
-  const now = new Date()
+  const instant = new Date()
+  // Hands always show Iran time (Asia/Tehran), wherever the visitor is.
+  const t = tehranDateTime(instant)
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const stepped = reduced
-    ? new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate(),
-        now.getHours(),
-        now.getMinutes(),
-        now.getSeconds(),
-      )
-    : now
+    ? new Date(t.year, t.month - 1, t.day, t.hour, t.minute, t.second)
+    : new Date(t.year, t.month - 1, t.day, t.hour, t.minute, t.second, instant.getMilliseconds())
   angles.value = handAngles(stepped)
   rafId = requestAnimationFrame(tick)
 }

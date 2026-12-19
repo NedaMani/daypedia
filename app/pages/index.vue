@@ -1,6 +1,6 @@
 <script setup lang="ts">
 useSeoMeta({
-  title: 'دی‌پدیا | تقویم شمسی، ساعت زنده و تبدیل تاریخ',
+  title: 'Daypedia | تقویم شمسی، ساعت زنده و مناسبت‌ها',
 })
 </script>
 
@@ -17,7 +17,5 @@ useSeoMeta({
         <PrayerTimes class="flex-1" />
       </div>
     </div>
-
-    <ConverterDateConverter />
   </div>
 </template>
