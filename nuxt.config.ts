@@ -24,21 +24,14 @@ export default defineNuxtConfig({
         lang: 'fa',
         dir: 'rtl',
       },
-      title: 'دی‌پدیا | تقویم و ساعت ایران',
+      link: [{ rel: 'icon', href: '/mark.svg' }],
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: 'تقویم شمسی، ساعت زنده، مناسبت‌های روزانه، اوقات شرعی و تبدیل تاریخ در دی‌پدیا.' },
-        { name: 'theme-color', content: '#172554' },
-        { property: 'og:title', content: 'دی‌پدیا | تقویم و ساعت ایران' },
-        { property: 'og:description', content: 'تقویم شمسی امروز، ساعت زنده، مناسبت‌ها و تبدیل تاریخ شمسی، میلادی و قمری.' },
-        { property: 'og:type', content: 'website' },
-        { property: 'og:locale', content: 'fa_IR' },
+        { name: 'theme-color', content: '#070A12' },
       ],
     },
   },
 
-  typescript: {
-    strict: true,
-  },
+  typescript: { strict: true },
 })

@@ -1,26 +1,11 @@
 <script setup lang="ts">
-useSeoMeta({
-  title: 'دی‌پدیا | تقویم شمسی، ساعت زنده و تبدیل تاریخ',
-  description: 'تقویم شمسی امروز، ساعت زنده ایران، مناسبت‌های روزانه، اوقات شرعی و تبدیل تاریخ شمسی، میلادی و قمری در دی‌پدیا.',
-  ogTitle: 'دی‌پدیا | تقویم و ساعت ایران',
-  ogDescription: 'تقویم شمسی امروز، ساعت زنده، مناسبت‌ها و تبدیل تاریخ در دی‌پدیا.',
-  ogType: 'website',
-  ogLocale: 'fa_IR',
-})
+const { fa, lang, t } = useI18nState()
+const title = computed(() => t('دی‌پدیا | سه تقویم، یک آسمان', 'Daypedia | Three calendars, one sky'))
+const description = computed(() => t('جست‌وجو در مناسبت‌ها و تعطیلات تقویم‌های شمسی، قمری و میلادی.', 'Explore holidays and observances across the Solar Hijri, Lunar Hijri and Gregorian calendars.'))
+useHead({ htmlAttrs: { lang, dir: computed(() => fa.value ? 'rtl' : 'ltr') } })
+useSeoMeta({ title, description, ogTitle: title, ogDescription: description, ogType: 'website', ogLocale: () => t('fa_IR', 'en_US') })
 </script>
 
 <template>
-  <div id="top" class="flex min-h-screen flex-col">
-    <a
-      href="#main"
-      class="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-navy focus:px-4 focus:py-2 focus:text-white"
-    >
-      پرش به محتوای اصلی
-    </a>
-    <LayoutAppHeader />
-    <main id="main" class="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
-      <slot />
-    </main>
-    <LayoutAppFooter />
-  </div>
+  <div><slot /></div>
 </template>

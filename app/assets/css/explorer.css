@@ -1,0 +1,90 @@
+.spotlight { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.exploring .spotlight { margin-top: 40px; }
+.landscape { min-height: clamp(165px, 13vw, 198px); padding: 26px 30px; border: 1px solid #ffffff24; border-radius: 22px; position: relative; overflow: hidden; background: #0e1625; isolation: isolate; --accent: #ffbf78; }
+.landscape + .landscape { --accent: #a7d2ff; }
+.landscape::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, transparent 26%, #0c16237a 43%, #0d1423e0 66%, #0e1524 100%), url(/today.webp) left center/cover no-repeat; transition: scale .6s; }
+.landscape + .landscape::before { background-image: linear-gradient(90deg, transparent 26%, #0c16237a 43%, #0d1423e0 66%, #0e1524 100%), url(/tomorrow.webp); }
+.landscape:lang(en)::before { transform: scaleX(-1); }
+.landscape:has(button:hover)::before { scale: 1.035; }
+.day-label { color: var(--accent); gap: 10px; }
+.day-label strong { font-size: 19px; font-weight: 680; }
+.day-label i { width: 4px; height: 4px; border-radius: 100%; background: #708098; margin-inline: 3px; }
+.day-label time { font-size: 15px; color: #c9d2e0; }
+.day-label .iconify { font-size: 23px; }
+.day-event, .landscape p { font-size: clamp(17px, 1.4vw, 21px); line-height: 1.75; font-weight: 600; width: 66%; margin-top: 15px; text-align: start; text-shadow: 0 1px 5px #050710; }
+.day-event:lang(en) { font-size: clamp(15px, 1.25vw, 18px); line-height: 1.45; }
+.day-event .iconify { font-size: 18px; color: #ced7e4; }
+.landscape p { color: var(--soft); font-weight: 400; }
+.cycle { color: #c6d1de; font-size: 13px; margin-top: 10px; }
+.catalog { padding: 56px 0 72px; }
+.exploring .catalog { padding-top: 38px; }
+.section-head { justify-content: space-between; }
+h2 { font-size: clamp(23px,2.1vw,32px); font-weight: 690; gap: 13px; }
+h2 .iconify { color: var(--mint); font-size: 1em; }
+.filters { margin: 24px 0 18px; display: grid; grid-template-columns: 2fr 1fr 1.1fr 1fr; gap: 12px; }
+.control { min-width: 0; position: relative; background: #101724; border: 1px solid var(--line); border-radius: 13px; color: #9cacc1; }
+.control:focus-within { border-color: var(--mint); }
+.control input, .control select { background: transparent; padding: 0 42px; width: 100%; height: 52px; outline: none; color: #ecf1f8; appearance: none; font-size: 15px; text-overflow: ellipsis; }
+.control input { padding-inline-end: 14px; }
+.control option { background: #101724; }
+.control .iconify { pointer-events: none; position: absolute; inset-inline-start: 14px; font-size: 18px; }
+.control .iconify:last-child { inset-inline: auto 13px; font-size: 16px; }
+.count { display: flex; justify-content: space-between; color: var(--soft); font-size: 14px; margin-bottom: 16px; }
+.count button { color: var(--mint); }
+.results { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+.result { border: 1px solid var(--line); padding: 22px; background: var(--panel); border-radius: 18px; flex-direction: column; align-items: stretch; text-align: start; gap: 6px; }
+.result:hover { color: white; border-color: color-mix(in srgb, var(--accent) 60%,transparent); transform: translateY(-3px); }
+.result-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; color: var(--soft); }
+.result time, dd { font: 14px var(--mono); color: var(--accent); }
+.result strong { font-weight: 620; font-size: 18px; }
+.result > span[lang], .detail > p[lang], .preview span[lang] { align-self: flex-start; font-size: 14px; color: var(--soft); text-align: match-parent; }
+.result small { margin-top: auto; padding-top: 14px; color: #b6c4d8; }
+.more { margin: 28px auto 0; }
+.empty { padding-block: 55px; text-align: center; }
+body:has(dialog[open]) { overflow: hidden; }
+dialog { background: #101725f7; border-radius: 22px; margin: auto; width: min(94%, 520px); max-height: 90dvh; border: 1px solid #ffffff29; color: inherit; box-shadow: 0 30px 90px #03050ad9; }
+dialog::backdrop { backdrop-filter: blur(7px); background: #02050ab3; }
+dialog[open] { animation: open .25s ease-out; }
+@keyframes open { from { opacity: 0; transform: translateY(14px); } }
+.detail { padding: 28px; }
+.detail h2 { font-size: 24px; margin: 18px 0 6px; }
+.detail p { color: #bdc9db; line-height: 1.8; }
+.detail dl { margin: 16px 0 10px; }
+.detail dl div { display: flex; align-items: center; justify-content: space-between; gap: 14px; border-bottom: 1px solid var(--line); padding: 16px 0; }
+.detail dt { white-space: nowrap; }
+.detail dd { text-align: end; color: #d3dded; }
+.detail small { color: var(--soft); }
+.detail a { width: fit-content; margin-top: 22px; }
+.tabs { display: flex; border-bottom: 1px solid var(--line); gap: 24px; margin: 13px 0 20px; color: #98a8c1; }
+.tabs button { padding-block: 12px; border-bottom: 2px solid transparent; font-size: 15px; }
+.tabs [aria-pressed=true] { border-color: var(--mint); color: var(--mint); }
+.snippet { background: #080f1c; border-radius: 12px; padding: 13px 16px; margin-top: 10px; font: 13px var(--mono); }
+.snippet button { color: var(--mint); }
+.snippet pre { margin-top: 8px; max-height: 175px; color: #c6d5e8; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.6 var(--mono); }
+@media(max-width: 980px) {
+  .filters { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .search { grid-column: 1 / -1; }
+  .results { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .landscape { padding: 20px; }
+  .day-event { width: 65%; }
+  .landscape::before { background-position: left center, 25% center; }
+  .spotlight { gap: 14px; }
+}
+@media(max-width: 750px) {
+  .spotlight, .results { grid-template-columns: 1fr; }
+  .landscape { min-height: 145px; border-radius: 17px; }
+  .day-event { font-size: 16px; }
+  .day-label strong { font-size: 17px; }
+  .day-label time { font-size: 14px; }
+  .catalog { padding-block: 36px; }
+  .catalog .section-head { flex-wrap: wrap; }
+  .control:not(.search) .iconify:first-child { display: none; }
+  .control select { font-size: 13px; padding-inline: 9px 23px; height: 44px; }
+  .control .iconify:last-child { inset-inline-end: 6px; }
+  .filters { gap: 7px; }
+  .tabs { gap: 16px; }
+  .tabs button { font-size: 13px; }
+  .detail { padding: 20px; }
+  .detail dt, .detail dd { font-size: 13px; }
+  .catalog .btn { font-size: 12px; padding-inline: 10px; min-height: 40px; }
+}
