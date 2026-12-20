@@ -1,4 +1,5 @@
 import tailwindcss from '@tailwindcss/vite'
+import { HOLIDAYS_BASE_URL } from './app/utils/holidayData'
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -6,6 +7,12 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   modules: ['@nuxt/icon', '@nuxt/eslint'],
   css: ['~/assets/css/main.css'],
+
+  runtimeConfig: {
+    public: {
+      holidaysBaseUrl: HOLIDAYS_BASE_URL,
+    },
+  },
 
   vite: {
     plugins: [tailwindcss()],

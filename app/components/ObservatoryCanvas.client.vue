@@ -149,5 +149,5 @@ onBeforeUnmount(() => dispose?.())
 </script>
 
 <template>
-  <canvas ref="sky" aria-hidden="true" />
+  <canvas ref="sky" class="pointer-events-none absolute inset-0 size-full" aria-hidden="true" />
 </template>

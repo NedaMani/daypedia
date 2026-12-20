@@ -39,5 +39,9 @@ onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-  <canvas ref="stars" class="stars" aria-hidden="true" />
+  <canvas
+    ref="stars"
+    class="stars-mask pointer-events-none absolute inset-[0_0_auto] -z-10 h-[min(78vw,1060px)] w-full opacity-80 ltr:-scale-x-100 max-[800px]:h-[1100px]"
+    aria-hidden="true"
+  />
 </template>

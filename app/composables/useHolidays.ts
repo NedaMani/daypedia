@@ -1,24 +1,28 @@
-import { calendars, type Holiday, type Observance } from '#shared/types/holiday'
+import { calendars, type Observance } from '#shared/types/holiday'
 import { occurrenceFinder, shiftDay } from '#shared/utils/occurrences'
-import jalali from '~/data/jalali.json'
-import hijri from '~/data/hijri.json'
-import gregorian from '~/data/gregorian.json'
-
-const data = { jalali, hijri, gregorian }
+import { fetchHolidays, getCachedHolidays, HOLIDAYS_BASE_URL, type HolidayDataset } from '~/utils/holidayData'
 
 export function useHolidays() {
+  const config = useRuntimeConfig()
+  const baseUrl = computed(() => config.public.holidaysBaseUrl || HOLIDAYS_BASE_URL)
   const now = useNow(10000)
+  const dataset = shallowRef<HolidayDataset | null>(null)
+  const loading = ref(false)
+  const error = shallowRef<Error | null>(null)
+
   const today = computed<Date | null>((previous) => {
     if (!now.value) return null
     const date = shiftDay(now.value, 0)
     return date.getTime() === previous?.getTime() ? previous : date
   })
+
   const events = computed<Observance[]>(() => {
     const start = today.value
-    if (!start) return []
+    const data = dataset.value
+    if (!start || !data) return []
     const result: Observance[] = []
     for (const calendar of calendars) {
-      const entries = data[calendar] as Holiday[]
+      const entries = data[calendar]
       const find = occurrenceFinder(start, calendar, entries)
       for (const raw of entries) {
         const dates = find(raw)
@@ -28,6 +32,32 @@ export function useHolidays() {
     return result.sort((a, b) => a.date.getTime() - b.date.getTime())
   })
 
+  async function load(forceRefresh = false) {
+    error.value = null
+    if (!forceRefresh) {
+      const cached = getCachedHolidays(baseUrl.value)
+      if (cached) {
+        dataset.value = cached
+        loading.value = false
+        return
+      }
+    }
+    loading.value = true
+    try {
+      dataset.value = await fetchHolidays({ baseUrl: baseUrl.value, forceRefresh })
+    }
+    catch (err) {
+      error.value = err instanceof Error ? err : new Error(String(err))
+    }
+    finally {
+      loading.value = false
+    }
+  }
+
+  onMounted(() => {
+    void load()
+  })
+
   const selected = shallowRef<Observance>()
   let lastSurprise: string | undefined
   function surprise() {
@@ -35,5 +65,5 @@ export function useHolidays() {
     selected.value = pool[Math.floor(Math.random() * pool.length)]
     lastSurprise = selected.value?.raw.id
   }
-  return { today, events, selected, surprise }
+  return { today, events, selected, surprise, loading, error, reload: () => load(true) }
 }

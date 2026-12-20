@@ -25,44 +25,78 @@ onBeforeUnmount(() => dialog.value?.close())
 </script>
 
 <template>
-  <dialog ref="dialog" aria-labelledby="event-title" :class="event.calendar" @close="$emit('close')" @click.self="dialog?.close()">
-    <div class="detail">
-      <div class="section-head">
-        <span class="agency"><Icon :name="calendarIcons[event.calendar]" />{{ event.sources.map(sourceName).join(' / ') }}</span>
-        <button class="round" :aria-label="t('بستن', 'Close')" @click="dialog?.close()"><Icon name="lucide:x" /></button>
+  <dialog
+    ref="dialog"
+    aria-labelledby="event-title"
+    class="m-auto max-h-[90dvh] w-[min(94%,520px)] rounded-[22px] border border-[#ffffff29] bg-dialog text-inherit shadow-[0_30px_90px_#03050ad9] backdrop:bg-[#02050ab3] backdrop:backdrop-blur-[7px] open:animate-dialog-open"
+    :class="event.calendar"
+    @close="$emit('close')"
+    @click.self="dialog?.close()"
+  >
+    <div class="p-7 max-[750px]:p-5">
+      <div class="flex items-center justify-between gap-[0.6rem]">
+        <span class="flex items-center gap-[0.6rem] text-(--accent)"><Icon :name="calendarIcons[event.calendar]" />{{ event.sources.map(sourceName).join(' / ') }}</span>
+        <button
+          class="flex min-h-9 w-9 items-center justify-center rounded-full border border-[#ffffff29] bg-[#111826bf] p-0 text-[13px] hover:-translate-y-0.5 hover:border-[#64e7d28c] hover:bg-[#182a35]"
+          :aria-label="t('بستن', 'Close')"
+          @click="dialog?.close()"
+        >
+          <Icon name="lucide:x" />
+        </button>
       </div>
-      <h2 id="event-title">{{ event.raw.title[lang] }}</h2>
-      <p :lang="other" dir="auto">{{ event.raw.title[other] }}</p>
-      <div class="tabs">
-        <button :aria-pressed="!dev" @click="dev = false">{{ t('درباره مناسبت', 'Overview') }}</button>
-        <button :aria-pressed="dev" @click="dev = true"><Icon name="lucide:code-xml" />{{ t('برای توسعه‌دهندگان', 'For developers') }}</button>
+      <h2 id="event-title" class="mt-[18px] mb-1.5 flex items-center gap-[13px] text-2xl font-[690] [&_.iconify]:text-[1em] [&_.iconify]:text-mint">{{ event.raw.title[lang] }}</h2>
+      <p class="self-start text-sm leading-[1.8] text-soft [text-align:match-parent]" :lang="other" dir="auto">{{ event.raw.title[other] }}</p>
+      <div class="mt-[13px] mb-5 flex gap-6 border-b border-line text-[#98a8c1] max-[750px]:gap-4">
+        <button
+          class="flex items-center gap-[0.6rem] border-b-2 border-transparent py-3 text-[15px] aria-pressed:border-mint aria-pressed:text-mint max-[750px]:text-[13px]"
+          :aria-pressed="!dev"
+          @click="dev = false"
+        >
+          {{ t('درباره مناسبت', 'Overview') }}
+        </button>
+        <button
+          class="flex items-center gap-[0.6rem] border-b-2 border-transparent py-3 text-[15px] aria-pressed:border-mint aria-pressed:text-mint max-[750px]:text-[13px]"
+          :aria-pressed="dev"
+          @click="dev = true"
+        >
+          <Icon name="lucide:code-xml" />{{ t('برای توسعه‌دهندگان', 'For developers') }}
+        </button>
       </div>
       <template v-if="!dev">
-        <p v-if="event.description">{{ event.description[lang] }}</p>
-        <dl>
-          <div v-for="cal in calendars" :key="cal" :class="cal">
-            <dt><Icon :name="calendarIcons[cal]" />{{ calName(cal) }}</dt>
-            <dd>{{ format(event.date, cal) }}<template v-if="event.date < event.end"> – {{ format(event.end, cal) }}</template></dd>
+        <p v-if="event.description" class="leading-[1.8] text-[#bdc9db]">{{ event.description[lang] }}</p>
+        <dl class="mt-4 mb-2.5">
+          <div v-for="cal in calendars" :key="cal" class="flex items-center justify-between gap-3.5 border-b border-line py-4" :class="cal">
+            <dt class="flex items-center gap-[0.6rem] whitespace-nowrap max-[750px]:text-[13px] [&_.iconify]:text-(--accent)">
+              <Icon :name="calendarIcons[cal]" />{{ calName(cal) }}
+            </dt>
+            <dd class="text-end font-mono text-sm text-[#d3dded] max-[750px]:text-[13px]">
+              {{ format(event.date, cal) }}<template v-if="event.date < event.end"> – {{ format(event.end, cal) }}</template>
+            </dd>
           </div>
         </dl>
-        <small>{{ t('تاریخ‌های قمری بر پایه تقویم ام‌القری هستند.', 'Lunar dates follow the Umm al-Qura calendar.') }}</small>
-        <a class="btn" :href="event.url" target="_blank" rel="noopener">
+        <small class="text-soft">{{ t('تاریخ‌های قمری بر پایه تقویم ام‌القری هستند.', 'Lunar dates follow the Umm al-Qura calendar.') }}</small>
+        <a
+          class="mt-[22px] flex min-h-[52px] w-fit items-center justify-center gap-3 rounded-[14px] border border-[#ffffff29] bg-[#111826bf] px-[23px] font-[560] hover:-translate-y-0.5 hover:border-[#64e7d28c] hover:bg-[#182a35] lang-en:text-sm max-[940px]:min-h-[46px] max-[940px]:rounded-xl max-[940px]:px-3 max-[940px]:text-sm"
+          :href="event.url"
+          target="_blank"
+          rel="noopener"
+        >
           {{ event.sources.includes('cultural') ? t('منبع داده', 'View data source') : t('منبع رسمی', 'Official source') }}
           <Icon name="lucide:external-link" />
         </a>
       </template>
       <template v-else>
-        <div v-for="item in snippets" :key="item.label" class="snippet" dir="ltr">
-          <div class="section-head">
+        <div v-for="item in snippets" :key="item.label" class="mt-2.5 rounded-xl bg-snippet px-4 py-[13px] font-mono text-[13px]" dir="ltr">
+          <div class="flex items-center justify-between gap-[0.6rem]">
             {{ item.label }}
-            <button @click="copy(item.label, item.text)">
+            <button class="flex items-center gap-[0.6rem] text-mint" @click="copy(item.label, item.text)">
               <Icon :name="status === item.label ? 'lucide:check' : 'lucide:copy'" />
               {{ status === item.label ? t('کپی شد', 'Copied') : t('کپی', 'Copy') }}
             </button>
           </div>
-          <pre>{{ item.text }}</pre>
+          <pre class="mt-2 max-h-[175px] overflow-auto font-mono text-[13px]/[1.6] break-words whitespace-pre-wrap text-[#c6d5e8]">{{ item.text }}</pre>
         </div>
-        <p v-if="status === 'error'" role="alert">{{ t('کپی خودکار ممکن نیست. متن را انتخاب کنید.', 'Clipboard unavailable. Select the text to copy it manually.') }}</p>
+        <p v-if="status === 'error'" role="alert" class="leading-[1.8] text-[#bdc9db]">{{ t('کپی خودکار ممکن نیست. متن را انتخاب کنید.', 'Clipboard unavailable. Select the text to copy it manually.') }}</p>
       </template>
     </div>
   </dialog>
