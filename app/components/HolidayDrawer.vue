@@ -12,6 +12,7 @@ const snippets = computed(() => [
   { label: "JSON", text: JSON.stringify(props.event.raw, null, 2) },
   { label: "GitHub", text: repository },
 ]);
+const articlePath = computed(() => holidayArticlePath(props.event.raw.id, lang.value));
 const estimated = computed(
   () => dateToHijri(props.event.date).estimated || dateToHijri(props.event.end).estimated,
 );
@@ -70,7 +71,7 @@ onBeforeUnmount(() => dialog.value?.close());
           :aria-pressed="!dev"
           @click="dev = false"
         >
-          {{ t("درباره مناسبت", "Overview") }}
+          {{ t("نمای کلی", "Overview") }}
         </button>
         <button
           class="flex items-center gap-[0.6rem] border-b-2 border-transparent py-3 text-[15px] aria-pressed:border-mint aria-pressed:text-mint max-[750px]:text-[13px]"
@@ -108,6 +109,14 @@ onBeforeUnmount(() => dialog.value?.close());
             "Lunar dates marked ≈ are estimates pending moon sighting in Iran.",
           )
         }}</small>
+        <NuxtLink
+          v-if="articlePath"
+          :to="articlePath"
+          class="mt-5 flex min-h-12 w-fit items-center gap-3 rounded-xl border border-mint/40 bg-mint/10 px-5 font-semibold text-mint hover:bg-mint/20"
+        >
+          <Icon name="lucide:book-open" />
+          {{ t("درباره‌ی مناسبت", "About this occasion") }}
+        </NuxtLink>
         <a
           class="mt-[22px] flex min-h-[52px] w-fit items-center justify-center gap-3 rounded-[14px] border border-[#ffffff29] bg-[#111826bf] px-[23px] font-[560] hover:-translate-y-0.5 hover:border-[#64e7d28c] hover:bg-[#182a35] lang-en:text-sm max-[940px]:min-h-[46px] max-[940px]:rounded-xl max-[940px]:px-3 max-[940px]:text-sm"
           :href="event.url"

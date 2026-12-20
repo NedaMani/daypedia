@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ explorer: boolean }>();
+withDefaults(defineProps<{ explorer?: boolean }>(), { explorer: undefined });
 defineEmits<{ view: [explorer: boolean] }>();
 const { t, lang } = useI18nState();
 </script>
@@ -29,7 +29,7 @@ const { t, lang } = useI18nState();
       >
         <button
           class="flex items-center justify-center gap-[0.6rem] rounded-[30px] px-[23px] py-[9px] text-[15px] font-[540] aria-pressed:bg-[#163333] aria-pressed:text-mint aria-pressed:shadow-[inset_0_0_0_1px_#56e9cb36] lang-en:text-sm max-[940px]:px-3.5 max-[940px]:py-2 max-[800px]:px-[21px] max-[800px]:py-[7px] max-[800px]:text-sm max-[380px]:px-3.5"
-          :aria-pressed="!explorer"
+          :aria-pressed="explorer === false"
           @click="$emit('view', false)"
         >
           <Icon name="lucide:orbit" />{{ t("رصدخانه", "Observatory") }}

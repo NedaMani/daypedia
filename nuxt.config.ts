@@ -1,4 +1,5 @@
 import tailwindcss from "@tailwindcss/vite";
+import { holidayMdx } from "./build/holidayMdx";
 import { HOLIDAYS_BASE_URL } from "./app/utils/holidayData";
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
@@ -15,7 +16,7 @@ export default defineNuxtConfig({
   },
 
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [holidayMdx, tailwindcss()],
   },
 
   icon: {
