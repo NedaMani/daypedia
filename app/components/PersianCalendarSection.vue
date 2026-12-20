@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import type { JalaliDate } from "#shared/types/date";
 import {
+  HIJRI_MONTHS_FA,
   dateToJalali,
+  gregorianFieldsToTehranNoon,
   hijriIranianFromJalali,
-  jalaliCalendarGrid42,
+  hijriMonthInfo,
   jalaliMonthLength,
-  jalaliToGregorianFields,
+  monthGrid42,
   shiftJalaliMonth,
-  type CalendarGridCell42,
+  tehranDateTime,
+  todayInCalendar,
+  type CalendarKind,
+  type MonthGridCell,
 } from "#shared/utils/persianCalendar";
 import { JALALI_MONTHS, PERSIAN_WEEKDAYS } from "#shared/utils/jalali";
 
@@ -15,43 +20,101 @@ const { t, fa, lang, format } = useI18nState();
 const now = useNow();
 const { events } = useHolidays();
 
-const today = computed<JalaliDate | null>(() => (now.value ? dateToJalali(now.value) : null));
-const viewed = shallowRef<JalaliDate | null>(null);
-const selected = shallowRef<JalaliDate | null>(null);
+type GregorianFields = { gy: number; gm: number; gd: number };
+
+const kind = shallowRef<CalendarKind>("jalali");
+const viewed = reactive<Record<CalendarKind, { y: number; m: number } | null>>({
+  jalali: null,
+  gregorian: null,
+  hijri: null,
+});
+const selectedGregorian = shallowRef<GregorianFields | null>(null);
+
+const todayJalali = computed<JalaliDate | null>(() => (now.value ? dateToJalali(now.value) : null));
 
 watch(
-  today,
+  now,
   (value) => {
     if (!value) return;
-    viewed.value ??= { ...value };
-    selected.value ??= { ...value };
+    const kinds: CalendarKind[] = ["jalali", "gregorian", "hijri"];
+    for (const k of kinds) {
+      if (viewed[k]) continue;
+      const t = todayInCalendar(k, value);
+      if (t) viewed[k] = { y: t.y, m: t.m };
+    }
+    if (!selectedGregorian.value) {
+      const t = tehranDateTime(value);
+      selectedGregorian.value = { gy: t.year, gm: t.month, gd: t.day };
+    }
   },
   { immediate: true },
 );
 
-const cells = computed<CalendarGridCell42[]>(() =>
-  viewed.value ? jalaliCalendarGrid42(viewed.value.jy, viewed.value.jm) : [],
+const viewedCurrent = computed(() => viewed[kind.value]);
+
+const cells = computed<MonthGridCell[]>(() => {
+  const v = viewedCurrent.value;
+  return v ? monthGrid42(kind.value, v.y, v.m) : [];
+});
+
+const selectedJalali = computed<JalaliDate | null>(() =>
+  selectedGregorian.value
+    ? dateToJalali(
+        gregorianFieldsToTehranNoon(
+          selectedGregorian.value.gy,
+          selectedGregorian.value.gm,
+          selectedGregorian.value.gd,
+        ),
+      )
+    : null,
 );
 
-function sameDay(a: JalaliDate | null, b: JalaliDate | null): boolean {
-  return Boolean(a && b && a.jy === b.jy && a.jm === b.jm && a.jd === b.jd);
+function isSelected(cell: MonthGridCell): boolean {
+  const s = selectedGregorian.value;
+  return Boolean(s && s.gy === cell.gy && s.gm === cell.gm && s.gd === cell.gd);
+}
+
+function isCellToday(cell: MonthGridCell): boolean {
+  if (!now.value) return false;
+  const t = tehranDateTime(now.value);
+  return cell.gy === t.year && cell.gm === t.month && cell.gd === t.day;
+}
+
+function selectGregorianOf(date: Date): void {
+  const t = tehranDateTime(date);
+  selectedGregorian.value = { gy: t.year, gm: t.month, gd: t.day };
+  const inKind = todayInCalendar(kind.value, date);
+  if (inKind) viewed[kind.value] = { y: inKind.y, m: inKind.m };
 }
 
 function shiftMonth(delta: number): void {
-  if (!viewed.value) return;
-  viewed.value = shiftJalaliMonth(viewed.value.jy, viewed.value.jm, delta);
+  const v = viewedCurrent.value;
+  if (!v) return;
+  if (kind.value === "jalali") {
+    const shifted = shiftJalaliMonth(v.y, v.m, delta);
+    viewed.jalali = { y: shifted.jy, m: shifted.jm };
+    return;
+  }
+  const total = v.y * 12 + (v.m - 1) + delta;
+  viewed[kind.value] = { y: Math.floor(total / 12), m: (total % 12) + 1 };
 }
 
 function goToday(): void {
-  if (!today.value) return;
-  viewed.value = { ...today.value };
-  selected.value = { ...today.value };
+  if (!now.value) return;
+  const t = tehranDateTime(now.value);
+  selectedGregorian.value = { gy: t.year, gm: t.month, gd: t.day };
+  const current = todayInCalendar(kind.value, now.value);
+  if (current) viewed[kind.value] = { y: current.y, m: current.m };
 }
 
-function selectDay(jalali: JalaliDate): void {
-  selected.value = { ...jalali };
-  if (viewed.value && (jalali.jy !== viewed.value.jy || jalali.jm !== viewed.value.jm)) {
-    viewed.value = { ...jalali, jd: 1 };
+function selectCell(cell: MonthGridCell): void {
+  selectedGregorian.value = { gy: cell.gy, gm: cell.gm, gd: cell.gd };
+  if (!cell.inMonth) {
+    const inKind = todayInCalendar(
+      kind.value,
+      gregorianFieldsToTehranNoon(cell.gy, cell.gm, cell.gd),
+    );
+    if (inKind) viewed[kind.value] = { y: inKind.y, m: inKind.m };
   }
 }
 
@@ -70,46 +133,89 @@ function onDocumentClick(event: MouseEvent): void {
 onMounted(() => document.addEventListener("click", onDocumentClick));
 onBeforeUnmount(() => document.removeEventListener("click", onDocumentClick));
 
-const gregorianRange = computed(() => {
-  if (!viewed.value) return "";
-  const first = jalaliToGregorianFields({ ...viewed.value, jd: 1 });
-  const lastDay = jalaliMonthLength(viewed.value.jy, viewed.value.jm);
-  const last = jalaliToGregorianFields({ ...viewed.value, jd: lastDay });
-  const monthName = (gy: number, gm: number) =>
-    new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "Asia/Tehran" }).format(
-      new Date(Date.UTC(gy, gm - 1, 1)),
+function enMonthName(gy: number, gm: number): string {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    timeZone: "Asia/Tehran",
+  }).format(new Date(Date.UTC(gy, gm - 1, 1)));
+}
+
+function gregorianRange(): string {
+  const v = viewedCurrent.value;
+  if (!v) return "";
+  if (kind.value === "gregorian") return `${enMonthName(v.y, v.m)} ${v.y}`;
+  if (kind.value === "hijri") {
+    const info = hijriMonthInfo(v.y, v.m);
+    if (!info) return "";
+    const endOffset = info.length - 1;
+    const end = new Date(Date.UTC(info.start.gy, info.start.gm - 1, info.start.gd + endOffset));
+    return `${enMonthName(info.start.gy, info.start.gm)} – ${enMonthName(end.getUTCFullYear(), end.getUTCMonth() + 1)} ${end.getUTCFullYear()}`;
+  }
+  const first = jalaliToGregorianLocal(v.y, v.m, 1);
+  const last = jalaliToGregorianLocal(v.y, v.m, jalaliMonthLength(v.y, v.m));
+  return `${enMonthName(first.gy, first.gm)} – ${enMonthName(last.gy, last.gm)} ${last.gy}`;
+}
+
+function jalaliToGregorianLocal(jy: number, jm: number, jd: number) {
+  const cell = monthGrid42("jalali", jy, jm).find((c) => c.jalali.jd === jd && c.inMonth);
+  return { gy: cell?.gy ?? jy + 621, gm: cell?.gm ?? 1 };
+}
+
+const monthNames = computed<readonly string[]>(() => {
+  if (kind.value === "jalali") {
+    if (fa.value) return JALALI_MONTHS;
+    const jy = viewed.jalali?.y ?? 1405;
+    return Array.from({ length: 12 }, (_, i) =>
+      new Intl.DateTimeFormat("en-US", { month: "long", calendar: "persian" }).format(
+        gregorianFieldsToTehranNoon(...gregorianOfJalali(jy, i + 1, 1)),
+      ),
     );
-  return `${monthName(first.gy, first.gm)} – ${monthName(last.gy, last.gm)} ${last.gy}`;
+  }
+  if (kind.value === "gregorian") {
+    return Array.from({ length: 12 }, (_, i) =>
+      format(new Date(Date.UTC(2020, i, 1, 12)), "gregorian", { month: "long" }),
+    );
+  }
+  if (fa.value) return HIJRI_MONTHS_FA;
+  const hy = viewed.hijri?.y ?? 1448;
+  return Array.from({ length: 12 }, (_, i) => {
+    const info = hijriMonthInfo(hy, i + 1);
+    return info
+      ? new Intl.DateTimeFormat("en-US", {
+          month: "long",
+          calendar: "islamic-umalqura",
+          timeZone: "Asia/Tehran",
+        }).format(new Date(Date.UTC(info.start.gy, info.start.gm - 1, info.start.gd, 12)))
+      : "";
+  });
 });
 
-const monthTitle = computed(() => {
-  if (!viewed.value) return "";
-  const monthName = fa.value
-    ? (JALALI_MONTHS[viewed.value.jm - 1] ?? "")
-    : new Intl.DateTimeFormat("en-US", { month: "long", calendar: "persian" }).format(
-        jalaliInstant(viewed.value),
-      );
-  return `${monthName} ${toLocaleDigits(viewed.value.jy)}`;
-});
-
-function jalaliInstant(j: JalaliDate): Date {
-  const g = jalaliToGregorianFields(j);
-  return new Date(Date.UTC(g.gy, g.gm - 1, g.gd, 12));
+function gregorianOfJalali(jy: number, jm: number, jd: number): [number, number, number] {
+  const cell = monthGrid42("jalali", jy, jm).find((c) => c.jalali.jd === jd && c.inMonth);
+  return [cell?.gy ?? jy + 621, cell?.gm ?? 1, cell?.gd ?? jd];
 }
 
 function toLocaleDigits(n: number): string {
   return n.toLocaleString(fa.value ? "fa" : "en");
 }
 
-function pickMonth(jm: number): void {
-  if (!viewed.value) return;
-  viewed.value = { jy: viewed.value.jy, jm, jd: 1 };
+const monthTitle = computed(() => {
+  const v = viewedCurrent.value;
+  if (!v) return "";
+  return `${monthNames.value[v.m - 1] ?? ""} ${toLocaleDigits(v.y)}`;
+});
+
+function pickMonth(m: number): void {
+  const v = viewedCurrent.value;
+  if (!v) return;
+  viewed[kind.value] = { y: v.y, m };
   monthOpen.value = false;
 }
 
 function shiftYear(delta: number): void {
-  if (!viewed.value) return;
-  viewed.value = { ...viewed.value, jy: viewed.value.jy + delta };
+  const v = viewedCurrent.value;
+  if (!v) return;
+  viewed[kind.value] = { y: v.y + delta, m: v.m };
 }
 
 // --- Display settings ---
@@ -118,36 +224,43 @@ const showOccasionDots = shallowRef(false);
 const settingsOpen = shallowRef(false);
 
 // --- Occasions (real data from useHolidays) ---
-const monthOccasions = computed(() => {
-  if (!viewed.value) return [];
-  const { jy, jm } = viewed.value;
-  return events.value
-    .filter((event) => {
-      const j = dateToJalali(event.date);
-      return j.jy === jy && j.jm === jm;
-    })
-    .sort((a, b) => dateToJalali(a.date).jd - dateToJalali(b.date).jd);
-});
+function inViewedMonth(eventDate: Date): boolean {
+  const v = viewedCurrent.value;
+  if (!v) return false;
+  const f = todayInCalendar(kind.value, eventDate);
+  return f !== null && f.y === v.y && f.m === v.m;
+}
 
-const occasionsByDay = computed(() => {
+const monthOccasions = computed(() =>
+  events.value
+    .filter((event) => inViewedMonth(event.date))
+    .sort((a, b) => a.date.getTime() - b.date.getTime()),
+);
+
+const occasionsByLabel = computed(() => {
   const map = new Map<number, string>();
   for (const event of monthOccasions.value) {
-    const j = dateToJalali(event.date);
-    if (!map.has(j.jd)) map.set(j.jd, event.calendar);
+    const f = todayInCalendar(kind.value, event.date);
+    if (f && !map.has(f.d)) map.set(f.d, event.calendar);
   }
   return map;
 });
 
 const selectedOccasions = computed(() =>
-  selected.value
-    ? events.value.filter((event) => sameDay(dateToJalali(event.date), selected.value))
+  selectedGregorian.value
+    ? events.value.filter((event) => {
+        const t = tehranDateTime(event.date);
+        const end = tehranDateTime(event.end);
+        const s = selectedGregorian.value;
+        if (!s) return false;
+        const day = Date.UTC(s.gy, s.gm - 1, s.gd);
+        return (
+          day >= Date.UTC(t.year, t.month - 1, t.day) &&
+          day <= Date.UTC(end.year, end.month - 1, end.day)
+        );
+      })
     : [],
 );
-
-function dotColor(jd: number): string {
-  const calendar = occasionsByDay.value.get(jd);
-  return calendar ? (accentByCalendar[calendar] ?? "var(--color-mint)") : "transparent";
-}
 
 const accentByCalendar: Record<string, string> = {
   jalali: "var(--color-jalali)",
@@ -155,33 +268,43 @@ const accentByCalendar: Record<string, string> = {
   gregorian: "var(--color-gregorian)",
 };
 
+function dotColor(label: number): string {
+  const calendar = occasionsByLabel.value.get(label);
+  return calendar ? (accentByCalendar[calendar] ?? "var(--color-mint)") : "transparent";
+}
+
 // --- Selected day details ---
 const selectedDetails = computed(() => {
-  const j = selected.value;
-  if (!j) return null;
-  const instant = jalaliInstant(j);
+  const g = selectedGregorian.value;
+  if (!g) return null;
+  const instant = gregorianFieldsToTehranNoon(g.gy, g.gm, g.gd);
+  const todayG = now.value ? tehranDateTime(now.value) : null;
   return {
-    weekday: format(instant, "jalali", { weekday: "long" }),
-    jalaliLabel: `${format(instant, "jalali", { day: "numeric", month: "long", year: "numeric" })}`,
+    weekday: format(instant, "gregorian", { weekday: "long" }),
+    jalaliLabel: format(instant, "jalali", { day: "numeric", month: "long", year: "numeric" }),
     gregorianLabel: format(instant, "gregorian", {
       day: "numeric",
       month: "long",
       year: "numeric",
     }),
-    hijriLabel: hijriIranianFromJalali(j),
-    isToday: sameDay(j, today.value),
+    hijriLabel: selectedJalali.value ? hijriIranianFromJalali(selectedJalali.value) : "",
+    isToday:
+      todayG !== null && g.gy === todayG.year && g.gm === todayG.month && g.gd === todayG.day,
   };
 });
 
 // --- Keyboard navigation on the grid ---
 function moveSelection(deltaDays: number): void {
-  if (!selected.value) return;
-  const instant = jalaliInstant(selected.value);
+  const current = selectedGregorian.value;
+  if (!current) return;
+  const instant = gregorianFieldsToTehranNoon(current.gy, current.gm, current.gd);
   instant.setUTCDate(instant.getUTCDate() + deltaDays);
-  const next = dateToJalali(instant);
-  selected.value = next;
-  if (viewed.value && (next.jy !== viewed.value.jy || next.jm !== viewed.value.jm)) {
-    viewed.value = { ...next, jd: 1 };
+  const t = tehranDateTime(instant);
+  selectedGregorian.value = { gy: t.year, gm: t.month, gd: t.day };
+  const inKind = todayInCalendar(kind.value, instant);
+  const v = viewedCurrent.value;
+  if (inKind && v && (inKind.y !== v.y || inKind.m !== v.m)) {
+    viewed[kind.value] = { y: inKind.y, m: inKind.m };
   }
 }
 
@@ -202,16 +325,6 @@ function onGridKeydown(event: KeyboardEvent): void {
   }
 }
 
-const monthNames = computed<readonly string[]>(() => {
-  if (fa.value) return JALALI_MONTHS;
-  const jy = viewed.value?.jy ?? 1405;
-  return Array.from({ length: 12 }, (_, i) =>
-    new Intl.DateTimeFormat("en-US", { month: "long", calendar: "persian" }).format(
-      jalaliInstant({ jy, jm: i + 1, jd: 1 }),
-    ),
-  );
-});
-
 const weekdayLabels = computed(() =>
   fa.value ? [...PERSIAN_WEEKDAYS] : ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"],
 );
@@ -219,12 +332,26 @@ const weekdayLabels = computed(() =>
 const shortWeekdayLabels = computed(() =>
   fa.value ? ["ش", "ی", "د", "س", "چ", "پ", "ج"] : ["Sa", "Su", "Mo", "Tu", "We", "Th", "Fr"],
 );
+
+const kindOptions = computed(() => [
+  { value: "jalali" as const, label: t("شمسی", "Solar Hijri"), icon: "lucide:sun" },
+  { value: "gregorian" as const, label: t("میلادی", "Gregorian"), icon: "lucide:globe" },
+  { value: "hijri" as const, label: t("قمری", "Lunar Hijri"), icon: "lucide:moon" },
+]);
+
+const kindTitle = computed(() =>
+  kind.value === "jalali"
+    ? t("تقویم هجری شمسی", "Solar Hijri calendar")
+    : kind.value === "gregorian"
+      ? t("تقویم میلادی", "Gregorian calendar")
+      : t("تقویم هجری قمری", "Lunar Hijri calendar"),
+);
 </script>
 
 <template>
   <section
-    class="rounded-[24px] border border-white/10 bg-[linear-gradient(180deg,#0e1729,#090f1d)] p-5 sm:p-7"
-    :aria-label="t('تقویم هجری شمسی', 'Solar Hijri calendar')"
+    class="mt-10 rounded-[24px] border border-white/10 bg-[linear-gradient(180deg,#0e1729,#090f1d)] p-5 sm:p-7"
+    :aria-label="kindTitle"
   >
     <!-- Header -->
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -236,9 +363,7 @@ const shortWeekdayLabels = computed(() =>
           <Icon name="lucide:calendar-days" class="size-6" />
         </span>
         <div>
-          <h2 class="text-2xl font-bold text-ink">
-            {{ t("تقویم هجری شمسی", "Solar Hijri calendar") }}
-          </h2>
+          <h2 class="text-2xl font-bold text-ink">{{ kindTitle }}</h2>
           <p class="mt-0.5 text-sm text-soft">
             {{ t("همیشه در کنار شما", "Always by your side") }}
           </p>
@@ -256,22 +381,22 @@ const shortWeekdayLabels = computed(() =>
         >
           <Icon
             name="lucide:leaf"
-            class="pointer-events-none absolute -start-7 top-1/2 size-8 -translate-y-1/2 -scale-x-100 text-teal-400/40"
+            class="pointer-events-none absolute -start-9 top-1/2 size-10 -translate-y-1/2 -scale-x-100 text-teal-400/60"
             aria-hidden="true"
           />
           <Icon
             name="lucide:leaf"
-            class="pointer-events-none absolute -end-7 top-1/2 size-8 -translate-y-1/2 rotate-[20deg] text-teal-400/40"
+            class="pointer-events-none absolute -end-9 top-1/2 size-10 -translate-y-1/2 rotate-[20deg] text-teal-400/60"
             aria-hidden="true"
           />
           <span class="flex items-center gap-2 text-xl font-bold text-ink">
             {{ monthTitle }}
             <Icon name="lucide:chevron-down" class="size-4 text-soft" aria-hidden="true" />
           </span>
-          <span class="mt-0.5 text-xs text-soft" dir="ltr">{{ gregorianRange }}</span>
+          <span class="mt-0.5 text-xs text-soft" dir="ltr">{{ gregorianRange() }}</span>
         </button>
         <div
-          v-if="monthOpen && viewed"
+          v-if="monthOpen && viewedCurrent"
           class="absolute left-1/2 top-full z-30 mt-2 w-72 -translate-x-1/2 rounded-2xl border border-line bg-surface-elevated p-3"
         >
           <div class="mb-2 flex items-center justify-between">
@@ -283,7 +408,7 @@ const shortWeekdayLabels = computed(() =>
             >
               <Icon name="lucide:chevron-right" class="size-4" aria-hidden="true" />
             </button>
-            <span class="tnum font-bold text-ink">{{ toLocaleDigits(viewed.jy) }}</span>
+            <span class="tnum font-bold text-ink">{{ toLocaleDigits(viewedCurrent.y) }}</span>
             <button
               type="button"
               class="rounded-lg p-1.5 text-soft transition-colors hover:bg-white/10 hover:text-ink"
@@ -300,7 +425,7 @@ const shortWeekdayLabels = computed(() =>
               type="button"
               class="tnum rounded-lg px-2 py-2 text-sm transition-colors"
               :class="
-                i + 1 === viewed.jm
+                i + 1 === viewedCurrent.m
                   ? 'bg-mint font-bold text-[#041d1b]'
                   : 'text-soft hover:bg-white/10 hover:text-ink'
               "
@@ -348,6 +473,29 @@ const shortWeekdayLabels = computed(() =>
       </div>
     </div>
 
+    <!-- Calendar switcher: Solar / Gregorian / Lunar (same style) -->
+    <div class="mt-5 flex justify-center">
+      <div
+        class="inline-flex rounded-full border border-line bg-surface p-1"
+        role="tablist"
+        :aria-label="t('نوع تقویم', 'Calendar type')"
+      >
+        <button
+          v-for="option in kindOptions"
+          :key="option.value"
+          type="button"
+          role="tab"
+          :aria-selected="kind === option.value"
+          class="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors"
+          :class="kind === option.value ? 'bg-mint text-[#041d1b]' : 'text-soft hover:text-ink'"
+          @click="kind = option.value"
+        >
+          <Icon :name="option.icon" class="size-4" aria-hidden="true" />
+          {{ option.label }}
+        </button>
+      </div>
+    </div>
+
     <div class="mt-5 grid gap-5 lg:grid-cols-[1fr_340px]">
       <!-- Month grid -->
       <div>
@@ -366,7 +514,19 @@ const shortWeekdayLabels = computed(() =>
             <span class="hidden sm:inline">{{ label }}</span>
           </div>
         </div>
+        <p
+          v-if="!cells.length"
+          class="mt-2 rounded-xl border border-line bg-surface px-4 py-6 text-center text-sm text-soft"
+        >
+          {{
+            t(
+              "دادهٔ قمری استهلالی برای این سال موجود نیست.",
+              "Estehlal Hijri data is unavailable for this year.",
+            )
+          }}
+        </p>
         <div
+          v-else
           class="mt-2 grid grid-cols-7 gap-2.5 outline-none focus-visible:ring-2 focus-visible:ring-mint"
           tabindex="0"
           :aria-label="
@@ -376,37 +536,30 @@ const shortWeekdayLabels = computed(() =>
         >
           <button
             v-for="cell in cells"
-            :key="`${cell.jalali.jy}-${cell.jalali.jm}-${cell.jalali.jd}`"
+            :key="`${cell.gy}-${cell.gm}-${cell.gd}`"
             type="button"
-            class="relative flex aspect-[8/7] flex-col items-center justify-center gap-1 rounded-[14px] border text-2xl transition-colors"
+            class="relative flex aspect-[8/7] flex-col items-center justify-center gap-1 rounded-[14px] border text-[26px] transition-colors"
             :class="[
-              sameDay(cell.jalali, today)
+              isCellToday(cell)
                 ? 'border-indigo-400/60 bg-gradient-to-br from-indigo-500 to-blue-600 font-bold text-white'
                 : cell.inMonth
                   ? 'border-line bg-surface text-ink hover:border-mint/50'
                   : 'border-line/60 bg-surface/40 text-soft/50 hover:border-mint/40',
-              sameDay(cell.jalali, selected) && !sameDay(cell.jalali, today)
-                ? 'font-bold ring-2 ring-mint'
-                : '',
-              sameDay(cell.jalali, selected) && sameDay(cell.jalali, today)
-                ? 'ring-2 ring-mint'
-                : '',
-              cell.weekday === 6 && cell.inMonth && !sameDay(cell.jalali, today)
-                ? 'text-red-400'
-                : '',
+              isSelected(cell) ? 'font-bold ring-2 ring-mint' : '',
+              cell.weekday === 6 && cell.inMonth && !isCellToday(cell) ? 'text-red-400' : '',
             ]"
-            :aria-label="`${format(jalaliInstant(cell.jalali), 'jalali', { weekday: 'long', day: 'numeric', month: 'long' })}`"
-            :aria-current="sameDay(cell.jalali, today) ? 'date' : undefined"
-            @click="selectDay(cell.jalali)"
+            :aria-label="`${format(gregorianFieldsToTehranNoon(cell.gy, cell.gm, cell.gd), 'jalali', { weekday: 'long', day: 'numeric', month: 'long' })}`"
+            :aria-current="isCellToday(cell) ? 'date' : undefined"
+            @click="selectCell(cell)"
           >
-            <span class="tnum leading-none">{{ toLocaleDigits(cell.jalali.jd) }}</span>
+            <span class="tnum leading-none">{{ toLocaleDigits(cell.label) }}</span>
             <span v-if="showGregorian" class="tnum text-[11px] leading-none opacity-60">
-              {{ toLocaleDigits(cell.gregorianDay) }}
+              {{ toLocaleDigits(cell.gd) }}
             </span>
             <span
-              v-if="cell.inMonth && showOccasionDots && occasionsByDay.has(cell.jalali.jd)"
+              v-if="cell.inMonth && showOccasionDots && occasionsByLabel.has(cell.label)"
               class="size-1.5 rounded-full"
-              :style="{ background: dotColor(cell.jalali.jd) }"
+              :style="{ background: dotColor(cell.label) }"
               aria-hidden="true"
             />
           </button>
@@ -460,11 +613,51 @@ const shortWeekdayLabels = computed(() =>
       <!-- Sidebar: selected day + month occasions -->
       <aside class="flex flex-col gap-4">
         <div class="relative overflow-hidden rounded-[20px] border border-line bg-surface p-6">
-          <Icon
-            name="lucide:flower-2"
-            class="pointer-events-none absolute end-3 bottom-3 size-28 rotate-6 text-indigo-400/45"
+          <svg
+            class="pointer-events-none absolute bottom-0 end-3 hidden h-[86%] w-auto text-indigo-400/80 sm:block"
+            viewBox="0 0 100 140"
             aria-hidden="true"
-          />
+          >
+            <defs>
+              <linearGradient id="dayFlowers" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#818cf8" />
+                <stop offset="1" stop-color="#2563eb" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M50 62 C47 88 53 112 50 138"
+              fill="none"
+              stroke="#2dd4bf"
+              stroke-width="3"
+              opacity="0.7"
+            />
+            <ellipse
+              cx="38"
+              cy="100"
+              rx="16"
+              ry="7"
+              fill="#2dd4bf"
+              opacity="0.45"
+              transform="rotate(-32 38 100)"
+            />
+            <ellipse
+              cx="63"
+              cy="112"
+              rx="15"
+              ry="6.5"
+              fill="#2dd4bf"
+              opacity="0.4"
+              transform="rotate(28 63 112)"
+            />
+            <g fill="url(#dayFlowers)">
+              <ellipse cx="50" cy="26" rx="13" ry="23" />
+              <ellipse cx="50" cy="26" rx="13" ry="23" transform="rotate(72 50 46)" />
+              <ellipse cx="50" cy="26" rx="13" ry="23" transform="rotate(144 50 46)" />
+              <ellipse cx="50" cy="26" rx="13" ry="23" transform="rotate(216 50 46)" />
+              <ellipse cx="50" cy="26" rx="13" ry="23" transform="rotate(288 50 46)" />
+            </g>
+            <circle cx="50" cy="46" r="7.5" fill="#1e3a8a" stroke="#93c5fd" stroke-width="1.5" />
+          </svg>
           <template v-if="selectedDetails">
             <p class="flex items-center gap-2 text-sm font-semibold text-ink">
               <span
@@ -506,12 +699,12 @@ const shortWeekdayLabels = computed(() =>
             <Icon name="lucide:star" class="size-4 text-amber-300" aria-hidden="true" />
             {{ t("مناسبت‌های ماه", "This month’s observances") }}
           </h3>
-          <ul v-if="monthOccasions.length" class="mt-4 space-y-4">
+          <ul v-if="monthOccasions.length" class="mt-4 max-h-80 space-y-5 overflow-y-auto pe-1">
             <li v-for="occasion in monthOccasions" :key="occasion.raw.id">
               <button
                 type="button"
                 class="flex w-full items-center gap-2 text-start"
-                @click="selectDay(dateToJalali(occasion.date))"
+                @click="selectGregorianOf(occasion.date)"
               >
                 <span
                   class="mt-1.5 size-2.5 shrink-0 rounded-full"
@@ -521,14 +714,14 @@ const shortWeekdayLabels = computed(() =>
                 <span class="min-w-0">
                   <span class="tnum block text-sm text-soft">
                     {{
-                      format(occasion.date, "jalali", {
+                      format(occasion.date, kind, {
                         day: "numeric",
                         month: "long",
                         year: "numeric",
                       })
                     }}
                   </span>
-                  <span class="mt-0.5 block text-base font-medium leading-snug text-ink">
+                  <span class="mt-0.5 block text-lg font-medium leading-snug text-ink">
                     {{ occasion.raw.title[lang] }}
                   </span>
                 </span>

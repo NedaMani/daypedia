@@ -152,6 +152,160 @@ export function shiftJalaliMonth(jy: number, jm: number, delta: number): JalaliD
   return { jy: shifted.year, jm: shifted.month, jd: 1 };
 }
 
+export const HIJRI_MONTHS_FA = [
+  "محرم",
+  "صفر",
+  "ربیع‌الاول",
+  "ربیع‌الثانی",
+  "جمادی‌الاول",
+  "جمادی‌الثانی",
+  "رجب",
+  "شعبان",
+  "رمضان",
+  "شوال",
+  "ذی‌القعده",
+  "ذی‌الحجه",
+] as const;
+
+export type CalendarKind = "jalali" | "gregorian" | "hijri";
+
+export interface MonthGridCell {
+  /** Gregorian fields of this day. */
+  gy: number;
+  gm: number;
+  gd: number;
+  /** Day number in the viewed calendar. */
+  label: number;
+  /** Persian week index: 0 = Saturday … 6 = Friday. */
+  weekday: number;
+  inMonth: boolean;
+  jalali: JalaliDate;
+}
+
+function tehranOffsetMs(at: Date): number {
+  const t = tehranDateTime(at);
+  const asUtc = Date.UTC(t.year, t.month - 1, t.day, t.hour, t.minute, t.second);
+  return asUtc - Math.floor(at.getTime() / 1000) * 1000;
+}
+
+/** JS Date at noon in Asia/Tehran for the given Gregorian fields. */
+export function gregorianFieldsToTehranNoon(gy: number, gm: number, gd: number): Date {
+  const utcNoon = Date.UTC(gy, gm - 1, gd, 12, 0, 0);
+  return new Date(utcNoon - tehranOffsetMs(new Date(utcNoon)));
+}
+
+function addGregorianDays(gy: number, gm: number, gd: number, delta: number) {
+  const d = new Date(Date.UTC(gy, gm - 1, gd + delta));
+  return { gy: d.getUTCFullYear(), gm: d.getUTCMonth() + 1, gd: d.getUTCDate() };
+}
+
+interface HijriMonthInfo {
+  start: { gy: number; gm: number; gd: number };
+  length: number;
+}
+
+/**
+ * Gregorian start/length of an Iranian Hijri month, found by scanning
+ * Gregorian days through the estehlal conversion. Null outside the
+ * 1340–1448 AH dataset.
+ */
+export function hijriMonthInfo(hy: number, hm: number): HijriMonthInfo | null {
+  let cursor = { gy: hy + 578, gm: 1, gd: 1 };
+  for (let i = 0; i < 800; i++) {
+    const h = iranHijri.gregorianToHijri(cursor.gy, cursor.gm, cursor.gd);
+    if (h && h.hy === hy && h.hm === hm && h.hd === 1) {
+      let length = 0;
+      let day = { ...cursor };
+      for (;;) {
+        const c = iranHijri.gregorianToHijri(day.gy, day.gm, day.gd);
+        if (!c || c.hy !== hy || c.hm !== hm) break;
+        length++;
+        day = addGregorianDays(day.gy, day.gm, day.gd, 1);
+      }
+      return { start: cursor, length };
+    }
+    cursor = addGregorianDays(cursor.gy, cursor.gm, cursor.gd, 1);
+  }
+  return null;
+}
+
+/** Today in the given calendar (Tehran). Null for Hijri outside estehlal data. */
+export function todayInCalendar(
+  kind: CalendarKind,
+  date: Date,
+): { y: number; m: number; d: number } | null {
+  const t = tehranDateTime(date);
+  if (kind === "gregorian") return { y: t.year, m: t.month, d: t.day };
+  if (kind === "jalali") {
+    const j = dateToJalali(date);
+    return { y: j.jy, m: j.jm, d: j.jd };
+  }
+  const h = iranHijri.gregorianToHijri(t.year, t.month, t.day);
+  return h ? { y: h.hy, m: h.hm, d: h.hd } : null;
+}
+
+/**
+ * Full 42-cell Saturday-first grid for any of the three calendars,
+ * with dimmed spill days from adjacent months.
+ */
+export function monthGrid42(kind: CalendarKind, y: number, m: number): MonthGridCell[] {
+  if (kind === "jalali") {
+    return jalaliCalendarGrid42(y, m).map((cell) => {
+      const g = jalaliToGregorianFields(cell.jalali);
+      return {
+        gy: g.gy,
+        gm: g.gm,
+        gd: g.gd,
+        label: cell.jalali.jd,
+        weekday: cell.weekday,
+        inMonth: cell.inMonth,
+        jalali: cell.jalali,
+      };
+    });
+  }
+  if (kind === "gregorian") {
+    const first = new CalendarDate(gregorianCalendar, y, m, 1);
+    const offset = getDayOfWeek(first, "fa-IR");
+    const length = gregorianCalendar.getDaysInMonth(first);
+    return Array.from({ length: 42 }, (_, i) => {
+      const f = addGregorianDays(y, m, 1, i - offset);
+      const jalali = dateToJalali(gregorianFieldsToTehranNoon(f.gy, f.gm, f.gd));
+      return {
+        gy: f.gy,
+        gm: f.gm,
+        gd: f.gd,
+        label: f.gd,
+        weekday: i % 7,
+        inMonth: i >= offset && i < offset + length,
+        jalali,
+      };
+    });
+  }
+  const info = hijriMonthInfo(y, m);
+  if (!info) return [];
+  const firstGregorian = new CalendarDate(
+    gregorianCalendar,
+    info.start.gy,
+    info.start.gm,
+    info.start.gd,
+  );
+  const offset = getDayOfWeek(firstGregorian, "fa-IR");
+  return Array.from({ length: 42 }, (_, i) => {
+    const f = addGregorianDays(info.start.gy, info.start.gm, info.start.gd, i - offset);
+    const h = iranHijri.gregorianToHijri(f.gy, f.gm, f.gd);
+    const jalali = dateToJalali(gregorianFieldsToTehranNoon(f.gy, f.gm, f.gd));
+    return {
+      gy: f.gy,
+      gm: f.gm,
+      gd: f.gd,
+      label: h?.hd ?? f.gd,
+      weekday: i % 7,
+      inMonth: i >= offset && i < offset + info.length,
+      jalali,
+    };
+  });
+}
+
 const HIJRI_MONTHS = [
   "محرم",
   "صفر",
