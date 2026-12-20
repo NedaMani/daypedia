@@ -18,7 +18,6 @@
     "@internationalized/date": "^3.12.4",
     "@nuxt/icon": "^2.6.5",
     "iran-estehlal": "^1.0.1",
-    "jalaali-js": "^2.0.1",
     "nuxt": "^4.7.1",
     "persian-holidays": "2.1.0",
     "three": "^0.187.0",
