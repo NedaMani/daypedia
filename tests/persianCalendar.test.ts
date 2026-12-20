@@ -5,6 +5,7 @@ import {
   jalaliCalendarGrid42,
   jalaliMonthCells,
   jalaliMonthLength,
+  officialHolidayGregorianKeys,
 } from "../shared/utils/persianCalendar.ts";
 
 describe("persianCalendar (@internationalized/date + Asia/Tehran)", () => {
@@ -38,5 +39,15 @@ describe("persianCalendar (@internationalized/date + Asia/Tehran)", () => {
   it("formats the Iranian (estehlal) Hijri date", () => {
     // 1 Farvardin 1405 = 21 Mar 2026 = 1 Shawwal 1447 (estehlal).
     expect(hijriIranianFromJalali({ jy: 1405, jm: 1, jd: 1 })).toBe("۱ شوال ۱۴۴۷ ه‍.ق.");
+  });
+});
+
+describe("officialHolidayGregorianKeys (persian-holidays)", () => {
+  it("includes Nowruz and Eid al-Fitr of Jalali 1405 as Gregorian days", () => {
+    const keys = officialHolidayGregorianKeys(1405);
+    expect(keys.has("2026-3-21")).toBe(true); // 1 Farvardin 1405, Nowruz
+    expect(keys.has("2027-3-10")).toBe(true); // 1 Shawwal 1448, Eid al-Fitr
+    expect(keys.has("2026-12-21")).toBe(false); // Yalda is not an official holiday
+    expect(keys.size).toBeGreaterThan(10);
   });
 });
