@@ -8,9 +8,10 @@ function changeView(explorerMode: boolean): void {
 </script>
 
 <template>
-  <div class="site exploring">
+  <div class="site-glow relative isolate overflow-clip exploring">
+    <StarField />
     <LayoutAppHeader :explorer="true" @view="changeView" />
-    <main class="wrap">
+    <main class="mx-auto w-[min(88%,1320px)] max-[1120px]:w-[92%] max-[800px]:w-[91%]">
       <HolidayExplorer
         :events="events"
         :today="today"

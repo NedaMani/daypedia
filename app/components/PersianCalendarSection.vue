@@ -350,7 +350,7 @@ const kindTitle = computed(() =>
 
 <template>
   <section
-    class="mt-10 rounded-[24px] border border-white/10 bg-[linear-gradient(180deg,#0e1729,#090f1d)] p-5 sm:p-7"
+    class="mt-10 mb-10 rounded-[24px] border border-white/10 bg-[linear-gradient(180deg,#0e1729,#090f1d)] p-5 sm:p-7 sm:mb-14"
     :aria-label="kindTitle"
   >
     <!-- Header -->
