@@ -204,8 +204,8 @@ describe("calendar occurrences", () => {
         expect(result.end >= start, raw.id).toBe(true);
         if (raw.type === "fixed")
           expect(monthDay(result.date, cal), raw.id).toEqual([raw.month, raw.day]);
-        const info = metadata(raw, cal);
-        expect(info.yaml).toContain("/data/" + cal + "/");
+        const info = metadata(raw);
+        expect(Object.keys(info).sort()).toEqual(["description", "sources"]);
         for (const source of info.sources) labels.add(source);
       }
     }
@@ -222,7 +222,6 @@ describe("calendar occurrences", () => {
     expect(occurrenceFinder(start, "gregorian", gregorian)(week)?.date).toEqual(
       new Date(2027, 9, 4, 12),
     );
-    expect(metadata(week, "gregorian").yaml).toMatch(/multi-day\.yml$/);
   });
 
   it("finds Easter, fourth Thursday and a last weekday in the current month", () => {

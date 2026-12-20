@@ -40,7 +40,5 @@ export interface Observance {
   sources: Source[];
   date: Date;
   end: Date;
-  yaml: string;
-  url: string;
   description?: Localized;
 }

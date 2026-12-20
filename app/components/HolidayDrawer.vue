@@ -7,19 +7,15 @@ const { lang, other, t, calName, sourceName, format } = useI18nState();
 const dialog = useTemplateRef("dialog");
 const dev = ref(false);
 const status = ref("");
-const snippets = computed(() => [
-  { label: "YAML", text: props.event.yaml },
-  { label: "JSON", text: JSON.stringify(props.event.raw, null, 2) },
-  { label: "GitHub", text: repository },
-]);
+const json = computed(() => JSON.stringify(props.event.raw, null, 2));
 const articlePath = computed(() => holidayArticlePath(props.event.raw.id, lang.value));
 const estimated = computed(
   () => dateToHijri(props.event.date).estimated || dateToHijri(props.event.end).estimated,
 );
-async function copy(label: string, value: string) {
+async function copy() {
   try {
-    await navigator.clipboard.writeText(value);
-    status.value = label;
+    await navigator.clipboard.writeText(json.value);
+    status.value = "copied";
   } catch {
     status.value = "error";
   }
@@ -117,40 +113,19 @@ onBeforeUnmount(() => dialog.value?.close());
           <Icon name="lucide:book-open" />
           {{ t("درباره‌ی مناسبت", "About this occasion") }}
         </NuxtLink>
-        <a
-          class="mt-[22px] flex min-h-[52px] w-fit items-center justify-center gap-3 rounded-[14px] border border-[#ffffff29] bg-[#111826bf] px-[23px] font-[560] hover:-translate-y-0.5 hover:border-[#64e7d28c] hover:bg-[#182a35] lang-en:text-sm max-[940px]:min-h-[46px] max-[940px]:rounded-xl max-[940px]:px-3 max-[940px]:text-sm"
-          :href="event.url"
-          target="_blank"
-          rel="noopener"
-        >
-          {{
-            event.sources.includes("cultural")
-              ? t("منبع داده", "View data source")
-              : t("منبع رسمی", "Official source")
-          }}
-          <Icon name="lucide:external-link" />
-        </a>
       </template>
       <template v-else>
-        <div
-          v-for="item in snippets"
-          :key="item.label"
-          class="mt-2.5 rounded-xl bg-snippet px-4 py-[13px] font-mono text-[13px]"
-          dir="ltr"
-        >
+        <div class="mt-2.5 rounded-xl bg-snippet px-4 py-[13px] font-mono text-[13px]" dir="ltr">
           <div class="flex items-center justify-between gap-[0.6rem]">
-            {{ item.label }}
-            <button
-              class="flex items-center gap-[0.6rem] text-mint"
-              @click="copy(item.label, item.text)"
-            >
-              <Icon :name="status === item.label ? 'lucide:check' : 'lucide:copy'" />
-              {{ status === item.label ? t("کپی شد", "Copied") : t("کپی", "Copy") }}
+            JSON
+            <button class="flex items-center gap-[0.6rem] text-mint" @click="copy">
+              <Icon :name="status === 'copied' ? 'lucide:check' : 'lucide:copy'" />
+              {{ status === "copied" ? t("کپی شد", "Copied") : t("کپی", "Copy") }}
             </button>
           </div>
           <pre
-            class="mt-2 max-h-[175px] overflow-auto font-mono text-[13px]/[1.6] break-words whitespace-pre-wrap text-[#c6d5e8]"
-            >{{ item.text }}</pre>
+            class="mt-2 max-h-[40dvh] overflow-auto font-mono text-[13px]/[1.6] break-words whitespace-pre-wrap text-[#c6d5e8]"
+            >{{ json }}</pre>
         </div>
         <p v-if="status === 'error'" role="alert" class="leading-[1.8] text-[#bdc9db]">
           {{
