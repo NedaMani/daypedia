@@ -100,6 +100,52 @@ export function jalaliMonthCells(jy: number, jm: number): CalendarGridCell[] {
   });
 }
 
+export interface CalendarGridCell42 {
+  jalali: JalaliDate;
+  gregorianDay: number;
+  weekday: number;
+  inMonth: boolean;
+}
+
+/**
+ * Full 6×7 Saturday-first grid including dimmed spill days from the
+ * previous/next Jalali months (like the reference design).
+ */
+export function jalaliCalendarGrid42(jy: number, jm: number): CalendarGridCell42[] {
+  const days = jalaliMonthCells(jy, jm);
+  const offset = days[0]?.weekday ?? 0;
+  const prev = shiftJalaliMonth(jy, jm, -1);
+  const next = shiftJalaliMonth(jy, jm, 1);
+  const prevLength = jalaliMonthLength(prev.jy, prev.jm);
+  const cells: CalendarGridCell42[] = [];
+  for (let i = offset - 1; i >= 0; i--) {
+    const jalali: JalaliDate = { jy: prev.jy, jm: prev.jm, jd: prevLength - i };
+    cells.push({
+      jalali,
+      gregorianDay: jalaliToGregorianFields(jalali).gd,
+      weekday: 0, // corrected by position below
+      inMonth: false,
+    });
+  }
+  // Recompute weekday by position (column index) for spill cells:
+  cells.forEach((cell, idx) => {
+    cell.weekday = idx % 7;
+  });
+  days.forEach((cell) => cells.push({ ...cell, inMonth: true }));
+  let nextDay = 1;
+  while (cells.length < 42) {
+    const jalali: JalaliDate = { jy: next.jy, jm: next.jm, jd: nextDay };
+    cells.push({
+      jalali,
+      gregorianDay: jalaliToGregorianFields(jalali).gd,
+      weekday: cells.length % 7,
+      inMonth: false,
+    });
+    nextDay++;
+  }
+  return cells.slice(0, 42);
+}
+
 /** Shift a Jalali year/month by delta months. */
 export function shiftJalaliMonth(jy: number, jm: number, delta: number): JalaliDate {
   const shifted = new CalendarDate(persianCalendar, jy, jm, 1).add({ months: delta });

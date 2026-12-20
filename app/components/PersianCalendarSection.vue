@@ -3,11 +3,11 @@ import type { JalaliDate } from "#shared/types/date";
 import {
   dateToJalali,
   hijriIranianFromJalali,
-  jalaliMonthCells,
+  jalaliCalendarGrid42,
   jalaliMonthLength,
   jalaliToGregorianFields,
   shiftJalaliMonth,
-  type CalendarGridCell,
+  type CalendarGridCell42,
 } from "#shared/utils/persianCalendar";
 import { JALALI_MONTHS, PERSIAN_WEEKDAYS } from "#shared/utils/jalali";
 
@@ -29,14 +29,9 @@ watch(
   { immediate: true },
 );
 
-const cells = computed<CalendarGridCell[]>(() =>
-  viewed.value ? jalaliMonthCells(viewed.value.jy, viewed.value.jm) : [],
+const cells = computed<CalendarGridCell42[]>(() =>
+  viewed.value ? jalaliCalendarGrid42(viewed.value.jy, viewed.value.jm) : [],
 );
-
-const blankCount = computed(() => {
-  const weekday = cells.value[0]?.weekday ?? 0;
-  return weekday;
-});
 
 function sameDay(a: JalaliDate | null, b: JalaliDate | null): boolean {
   return Boolean(a && b && a.jy === b.jy && a.jm === b.jm && a.jd === b.jd);
@@ -55,6 +50,9 @@ function goToday(): void {
 
 function selectDay(jalali: JalaliDate): void {
   selected.value = { ...jalali };
+  if (viewed.value && (jalali.jy !== viewed.value.jy || jalali.jm !== viewed.value.jm)) {
+    viewed.value = { ...jalali, jd: 1 };
+  }
 }
 
 // --- Month selector dropdown ---
@@ -116,7 +114,7 @@ function shiftYear(delta: number): void {
 
 // --- Display settings ---
 const showGregorian = shallowRef(false);
-const showOccasionDots = shallowRef(true);
+const showOccasionDots = shallowRef(false);
 const settingsOpen = shallowRef(false);
 
 // --- Occasions (real data from useHolidays) ---
@@ -217,27 +215,33 @@ const monthNames = computed<readonly string[]>(() => {
 const weekdayLabels = computed(() =>
   fa.value ? [...PERSIAN_WEEKDAYS] : ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"],
 );
+
+const shortWeekdayLabels = computed(() =>
+  fa.value ? ["ش", "ی", "د", "س", "چ", "پ", "ج"] : ["Sa", "Su", "Mo", "Tu", "We", "Th", "Fr"],
+);
 </script>
 
 <template>
   <section
-    class="rounded-[22px] border border-line bg-panel p-4 sm:p-6"
+    class="rounded-[24px] border border-white/10 bg-[linear-gradient(180deg,#0e1729,#090f1d)] p-5 sm:p-7"
     :aria-label="t('تقویم هجری شمسی', 'Solar Hijri calendar')"
   >
     <!-- Header -->
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <span
-          class="grid size-11 place-items-center rounded-xl border border-line bg-surface text-mint"
+          class="grid size-12 place-items-center rounded-2xl border border-line bg-surface text-mint"
           aria-hidden="true"
         >
-          <Icon name="lucide:calendar-days" class="size-5" />
+          <Icon name="lucide:calendar-days" class="size-6" />
         </span>
         <div>
-          <h2 class="text-lg font-bold text-ink">
+          <h2 class="text-2xl font-bold text-ink">
             {{ t("تقویم هجری شمسی", "Solar Hijri calendar") }}
           </h2>
-          <p class="text-xs text-soft">{{ t("همیشه در کنار شما", "Always by your side") }}</p>
+          <p class="mt-0.5 text-sm text-soft">
+            {{ t("همیشه در کنار شما", "Always by your side") }}
+          </p>
         </div>
       </div>
 
@@ -245,16 +249,26 @@ const weekdayLabels = computed(() =>
       <div ref="selector" class="relative">
         <button
           type="button"
-          class="flex min-w-52 flex-col items-center rounded-2xl border border-line bg-surface px-5 py-2 transition-colors hover:border-mint/50"
+          class="relative flex min-w-64 flex-col items-center rounded-2xl border border-line bg-surface px-8 py-2.5 transition-colors hover:border-mint/50 sm:min-w-80"
           :aria-expanded="monthOpen"
           aria-haspopup="true"
           @click="monthOpen = !monthOpen"
         >
-          <span class="flex items-center gap-2 text-base font-bold text-ink">
+          <Icon
+            name="lucide:leaf"
+            class="pointer-events-none absolute -start-7 top-1/2 size-8 -translate-y-1/2 -scale-x-100 text-teal-400/40"
+            aria-hidden="true"
+          />
+          <Icon
+            name="lucide:leaf"
+            class="pointer-events-none absolute -end-7 top-1/2 size-8 -translate-y-1/2 rotate-[20deg] text-teal-400/40"
+            aria-hidden="true"
+          />
+          <span class="flex items-center gap-2 text-xl font-bold text-ink">
             {{ monthTitle }}
             <Icon name="lucide:chevron-down" class="size-4 text-soft" aria-hidden="true" />
           </span>
-          <span class="text-xs text-soft" dir="ltr">{{ gregorianRange }}</span>
+          <span class="mt-0.5 text-xs text-soft" dir="ltr">{{ gregorianRange }}</span>
         </button>
         <div
           v-if="monthOpen && viewed"
@@ -301,7 +315,7 @@ const weekdayLabels = computed(() =>
       <div class="flex items-center gap-2">
         <button
           type="button"
-          class="rounded-xl border border-line bg-surface p-2.5 text-soft transition-colors hover:text-ink"
+          class="grid size-12 place-items-center rounded-2xl border border-line bg-surface text-soft transition-colors hover:text-ink"
           :aria-label="t('ماه قبل', 'Previous month')"
           @click="shiftMonth(-1)"
         >
@@ -313,7 +327,7 @@ const weekdayLabels = computed(() =>
         </button>
         <button
           type="button"
-          class="rounded-xl border border-line bg-surface p-2.5 text-soft transition-colors hover:text-ink"
+          class="grid size-12 place-items-center rounded-2xl border border-line bg-surface text-soft transition-colors hover:text-ink"
           :aria-label="t('ماه بعد', 'Next month')"
           @click="shiftMonth(1)"
         >
@@ -325,10 +339,10 @@ const weekdayLabels = computed(() =>
         </button>
         <button
           type="button"
-          class="flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-mint/50"
+          class="flex h-12 items-center gap-2 rounded-2xl border border-line bg-surface px-5 text-base font-semibold text-ink transition-colors hover:border-mint/50"
           @click="goToday"
         >
-          <Icon name="lucide:calendar-check" class="size-4" aria-hidden="true" />
+          <Icon name="lucide:calendar-check" class="size-5" aria-hidden="true" />
           {{ t("امروز", "Today") }}
         </button>
       </div>
@@ -337,40 +351,49 @@ const weekdayLabels = computed(() =>
     <div class="mt-5 grid gap-5 lg:grid-cols-[1fr_340px]">
       <!-- Month grid -->
       <div>
-        <div class="grid grid-cols-7 gap-1.5 text-center" role="row">
+        <div class="grid grid-cols-7 gap-2.5 text-center" role="row">
           <div
             v-for="(label, i) in weekdayLabels"
             :key="label"
-            class="rounded-lg py-1.5 text-sm"
+            class="truncate rounded-xl px-0.5 py-2 text-[11px] leading-tight sm:text-base"
             :class="
               i === 0
                 ? 'bg-gradient-to-l from-indigo-500 to-blue-600 font-bold text-white'
                 : 'text-soft'
             "
           >
-            {{ label }}
+            <span class="sm:hidden">{{ shortWeekdayLabels[i] }}</span>
+            <span class="hidden sm:inline">{{ label }}</span>
           </div>
         </div>
         <div
-          class="mt-1.5 grid grid-cols-7 gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-mint"
+          class="mt-2 grid grid-cols-7 gap-2.5 outline-none focus-visible:ring-2 focus-visible:ring-mint"
           tabindex="0"
           :aria-label="
             t('روزهای ماه؛ با کلیدهای جهت‌دار حرکت کنید', 'Days of the month; use arrow keys')
           "
           @keydown="onGridKeydown"
         >
-          <span v-for="n in blankCount" :key="`blank-${n}`" aria-hidden="true" />
           <button
             v-for="cell in cells"
-            :key="cell.jalali.jd"
+            :key="`${cell.jalali.jy}-${cell.jalali.jm}-${cell.jalali.jd}`"
             type="button"
-            class="relative flex aspect-square flex-col items-center justify-center gap-0.5 rounded-xl border text-lg transition-colors"
+            class="relative flex aspect-[8/7] flex-col items-center justify-center gap-1 rounded-[14px] border text-2xl transition-colors"
             :class="[
               sameDay(cell.jalali, today)
                 ? 'border-indigo-400/60 bg-gradient-to-br from-indigo-500 to-blue-600 font-bold text-white'
-                : 'border-line bg-surface text-ink hover:border-mint/50',
-              sameDay(cell.jalali, selected) ? 'font-bold ring-2 ring-mint' : '',
-              cell.weekday === 6 && !sameDay(cell.jalali, today) ? 'text-red-400' : '',
+                : cell.inMonth
+                  ? 'border-line bg-surface text-ink hover:border-mint/50'
+                  : 'border-line/60 bg-surface/40 text-soft/50 hover:border-mint/40',
+              sameDay(cell.jalali, selected) && !sameDay(cell.jalali, today)
+                ? 'font-bold ring-2 ring-mint'
+                : '',
+              sameDay(cell.jalali, selected) && sameDay(cell.jalali, today)
+                ? 'ring-2 ring-mint'
+                : '',
+              cell.weekday === 6 && cell.inMonth && !sameDay(cell.jalali, today)
+                ? 'text-red-400'
+                : '',
             ]"
             :aria-label="`${format(jalaliInstant(cell.jalali), 'jalali', { weekday: 'long', day: 'numeric', month: 'long' })}`"
             :aria-current="sameDay(cell.jalali, today) ? 'date' : undefined"
@@ -381,7 +404,7 @@ const weekdayLabels = computed(() =>
               {{ toLocaleDigits(cell.gregorianDay) }}
             </span>
             <span
-              v-if="showOccasionDots && occasionsByDay.has(cell.jalali.jd)"
+              v-if="cell.inMonth && showOccasionDots && occasionsByDay.has(cell.jalali.jd)"
               class="size-1.5 rounded-full"
               :style="{ background: dotColor(cell.jalali.jd) }"
               aria-hidden="true"
@@ -436,10 +459,10 @@ const weekdayLabels = computed(() =>
 
       <!-- Sidebar: selected day + month occasions -->
       <aside class="flex flex-col gap-4">
-        <div class="relative overflow-hidden rounded-2xl border border-line bg-surface p-5">
+        <div class="relative overflow-hidden rounded-[20px] border border-line bg-surface p-6">
           <Icon
             name="lucide:flower-2"
-            class="pointer-events-none absolute -end-2 -top-2 size-20 text-indigo-400/30"
+            class="pointer-events-none absolute end-3 bottom-3 size-28 rotate-6 text-indigo-400/45"
             aria-hidden="true"
           />
           <template v-if="selectedDetails">
@@ -451,8 +474,8 @@ const weekdayLabels = computed(() =>
               />
               {{ selectedDetails.isToday ? t("امروز", "Today") : selectedDetails.weekday }}
             </p>
-            <p class="mt-2 text-xl font-bold text-ink">{{ selectedDetails.jalaliLabel }}</p>
-            <p class="mt-1 text-sm text-soft">{{ selectedDetails.gregorianLabel }}</p>
+            <p class="mt-2 text-2xl font-bold text-ink">{{ selectedDetails.jalaliLabel }}</p>
+            <p class="mt-1.5 text-base text-soft">{{ selectedDetails.gregorianLabel }}</p>
             <p v-if="selectedDetails.hijriLabel" class="mt-1 text-sm text-soft">
               {{ selectedDetails.hijriLabel }}
             </p>
@@ -478,12 +501,12 @@ const weekdayLabels = computed(() =>
           <p v-else class="text-sm text-soft">{{ t("در حال بارگذاری…", "Loading…") }}</p>
         </div>
 
-        <div class="rounded-2xl border border-line bg-surface p-5">
+        <div class="rounded-[20px] border border-line bg-surface p-6">
           <h3 class="flex items-center gap-2 font-bold text-ink">
             <Icon name="lucide:star" class="size-4 text-amber-300" aria-hidden="true" />
             {{ t("مناسبت‌های ماه", "This month’s observances") }}
           </h3>
-          <ul v-if="monthOccasions.length" class="mt-3 space-y-3">
+          <ul v-if="monthOccasions.length" class="mt-4 space-y-4">
             <li v-for="occasion in monthOccasions" :key="occasion.raw.id">
               <button
                 type="button"
@@ -491,12 +514,12 @@ const weekdayLabels = computed(() =>
                 @click="selectDay(dateToJalali(occasion.date))"
               >
                 <span
-                  class="size-2.5 shrink-0 rounded-full"
+                  class="mt-1.5 size-2.5 shrink-0 rounded-full"
                   :style="{ background: accentByCalendar[occasion.calendar] }"
                   aria-hidden="true"
                 />
                 <span class="min-w-0">
-                  <span class="tnum block text-xs text-soft">
+                  <span class="tnum block text-sm text-soft">
                     {{
                       format(occasion.date, "jalali", {
                         day: "numeric",
@@ -505,7 +528,7 @@ const weekdayLabels = computed(() =>
                       })
                     }}
                   </span>
-                  <span class="block truncate text-sm font-medium text-ink">
+                  <span class="mt-0.5 block text-base font-medium leading-snug text-ink">
                     {{ occasion.raw.title[lang] }}
                   </span>
                 </span>
