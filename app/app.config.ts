@@ -1,3 +1,3 @@
 export default defineAppConfig({
-  site: { name: 'Daypedia' },
-})
+  site: { name: "Daypedia" },
+});

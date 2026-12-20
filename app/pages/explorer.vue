@@ -1,9 +1,9 @@
 <script setup lang="ts">
-const { today, events, selected, surprise } = useHolidays()
-const router = useRouter()
+const { today, events, selected, surprise, loading, error, reload } = useHolidays();
+const router = useRouter();
 
 function changeView(explorerMode: boolean): void {
-  if (!explorerMode) void router.push('/')
+  if (!explorerMode) void router.push("/");
 }
 </script>
 
@@ -15,7 +15,10 @@ function changeView(explorerMode: boolean): void {
         :events="events"
         :today="today"
         active
+        :loading="loading"
+        :error="error"
         @surprise="surprise"
+        @retry="reload"
         @select="selected = $event"
       />
     </main>

@@ -1,4 +1,4 @@
 export default defineEventHandler(() => ({
-  status: 'ok',
-  service: 'daypedia',
-}))
+  status: "ok",
+  service: "daypedia",
+}));

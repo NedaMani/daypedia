@@ -5,20 +5,19 @@
  * is no hydration mismatch) and is filled in `onMounted`.
  */
 export function useNow(intervalMs = 1000) {
-  const now = ref<Date | null>(null)
-  let timer: ReturnType<typeof setInterval> | undefined
+  const now = ref<Date | null>(null);
+  let timer: ReturnType<typeof setInterval> | undefined;
 
   onMounted(() => {
-    now.value = new Date()
+    now.value = new Date();
     timer = setInterval(() => {
-      now.value = new Date()
-    }, intervalMs)
-  })
+      now.value = new Date();
+    }, intervalMs);
+  });
 
   onBeforeUnmount(() => {
-    if (timer)
-      clearInterval(timer)
-  })
+    if (timer) clearInterval(timer);
+  });
 
-  return now
+  return now;
 }

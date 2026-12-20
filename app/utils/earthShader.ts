@@ -6,7 +6,7 @@ void main(){
   vUv = uv;
   vNormal = normalMatrix * normal;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
-}`
+}`;
 
 export const earthFragment = `
 uniform sampler2D dayMap, nightMap, clouds;
@@ -28,4 +28,4 @@ void main(){
   float rim = pow(edge,3.) * (.26+.92*day);
   color += vec3(.18,.58,1.) * rim + vec3(.56,.85,1.)*pow(edge,9.)*(day+.24);
   gl_FragColor = vec4(color,1.);
-}`
+}`;

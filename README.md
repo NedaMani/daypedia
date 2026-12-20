@@ -22,11 +22,9 @@ pnpm build
 
 ## به‌روزرسانی داده‌ها
 
-سه فایل JSON در `app/data` از نسخهٔ 1.8.2 برداشته شده‌اند. فایل‌های YAML این نسخه با [این نسخهٔ مخزن](https://github.com/karfekr/persian-holidays/tree/38d3e78c0a46fa2d30a50670f1f16ff1c8d1b94a/data) یکسان‌اند. مجوز داده‌ها در [app/data/LICENSE](app/data/LICENSE) است.
+داده‌های `jalali.json`، `hijri.json` و `gregorian.json` به‌صورت مستقیم از نسخهٔ `2.1.0` مخزن [persian-holidays](https://github.com/karfekr/persian-holidays/releases/tag/2.1.0) از طریق jsDelivr دریافت و در حافظه و `localStorage` ذخیره (cache) می‌شوند. نشانی پایه در `HOLIDAYS_BASE_URL` داخل [app/utils/holidayData.ts](app/utils/holidayData.ts) متمرکز شده است و با متغیر محیطی `NUXT_PUBLIC_HOLIDAYS_BASE_URL` نیز قابل تغییر است. مجوز داده‌ها در [app/data/LICENSE](app/data/LICENSE) نگهداری می‌شود.
 
-۱. در مخزن اصلی پس از نصب وابستگی‌ها، `node scripts/build-json.mjs` را اجرا کنید.
-۲. فایل‌های `jalali.json`، `hijri.json` و `gregorian.json` را از `src/data` به `app/data` منتقل و جایگزین کنید.
-۳. پیوندها و برچسب‌های تکمیلی سازمان‌ها را در `app/utils/holidaySources.ts` و شناسه‌های سه مناسبت شاخص را در `app/utils/orbits.ts` بررسی کنید. سپس آزمون‌ها و ساخت پروژه را اجرا کنید.
+برای ارتقای نسخه، برچسب `@2.1.0` را در `HOLIDAYS_BASE_URL` به‌روزرسانی کنید و سپس پیوندها و برچسب‌های تکمیلی سازمان‌ها را در `app/utils/holidaySources.ts` و شناسه‌های سه مناسبت شاخص را در `app/utils/orbits.ts` بررسی کنید.
 
 زمان کاربر از `useNow` می‌آید. `shared/utils/occurrences.ts` برای هر مناسبت، دورهٔ جاری یا نزدیک‌ترین تاریخ آینده را بر اساس زمان محلی و تقویم ام‌القری محاسبه می‌کند. در حالت همهٔ تقویم‌ها، فیلتر ماه در رابط فارسی شمسی و در رابط انگلیسی میلادی است. انتخاب یک تقویم، ماه‌ها را به همان تقویم تغییر می‌دهد.
 
