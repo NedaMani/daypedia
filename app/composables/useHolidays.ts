@@ -31,7 +31,7 @@ export function useHolidays() {
       const find = occurrenceFinder(start, calendar, entries);
       for (const raw of entries) {
         const dates = find(raw);
-        if (dates) result.push({ raw, calendar, ...dates, ...metadata(raw, calendar) });
+        if (dates) result.push({ raw, calendar, ...dates, ...metadata(raw) });
       }
     }
     return result.sort((a, b) => a.date.getTime() - b.date.getTime());

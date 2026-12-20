@@ -1,20 +1,21 @@
 <script setup lang="ts">
 import { calendars, type Observance } from "#shared/types/holiday";
+import { dateToHijri } from "#shared/utils/hijri";
 const props = defineProps<{ event: Observance }>();
 defineEmits<{ close: [] }>();
 const { lang, other, t, calName, sourceName, format } = useI18nState();
 const dialog = useTemplateRef("dialog");
 const dev = ref(false);
 const status = ref("");
-const snippets = computed(() => [
-  { label: "YAML", text: props.event.yaml },
-  { label: "JSON", text: JSON.stringify(props.event.raw, null, 2) },
-  { label: "GitHub", text: repository },
-]);
-async function copy(label: string, value: string) {
+const json = computed(() => JSON.stringify(props.event.raw, null, 2));
+const articlePath = computed(() => holidayArticlePath(props.event.raw.id, lang.value));
+const estimated = computed(
+  () => dateToHijri(props.event.date).estimated || dateToHijri(props.event.end).estimated,
+);
+async function copy() {
   try {
-    await navigator.clipboard.writeText(value);
-    status.value = label;
+    await navigator.clipboard.writeText(json.value);
+    status.value = "copied";
   } catch {
     status.value = "error";
   }
@@ -66,7 +67,7 @@ onBeforeUnmount(() => dialog.value?.close());
           :aria-pressed="!dev"
           @click="dev = false"
         >
-          {{ t("درباره مناسبت", "Overview") }}
+          {{ t("نمای کلی", "Overview") }}
         </button>
         <button
           class="flex items-center gap-[0.6rem] border-b-2 border-transparent py-3 text-[15px] aria-pressed:border-mint aria-pressed:text-mint max-[750px]:text-[13px]"
@@ -98,46 +99,33 @@ onBeforeUnmount(() => dialog.value?.close());
             </dd>
           </div>
         </dl>
-        <small class="text-soft">{{
+        <small v-if="estimated" class="text-soft">{{
           t(
-            "تاریخ‌های قمری بر پایه تقویم ام‌القری هستند.",
-            "Lunar dates follow the Umm al-Qura calendar.",
+            "تاریخ قمری با علامت ≈ تخمینی است و ممکن است با رؤیت هلال در ایران تغییر کند.",
+            "Lunar dates marked ≈ are estimates pending moon sighting in Iran.",
           )
         }}</small>
-        <a
-          class="mt-[22px] flex min-h-[52px] w-fit items-center justify-center gap-3 rounded-[14px] border border-[#ffffff29] bg-[#111826bf] px-[23px] font-[560] hover:-translate-y-0.5 hover:border-[#64e7d28c] hover:bg-[#182a35] lang-en:text-sm max-[940px]:min-h-[46px] max-[940px]:rounded-xl max-[940px]:px-3 max-[940px]:text-sm"
-          :href="event.url"
-          target="_blank"
-          rel="noopener"
+        <NuxtLink
+          v-if="articlePath"
+          :to="articlePath"
+          class="mt-5 flex min-h-12 w-fit items-center gap-3 rounded-xl border border-mint/40 bg-mint/10 px-5 font-semibold text-mint hover:bg-mint/20"
         >
-          {{
-            event.sources.includes("cultural")
-              ? t("منبع داده", "View data source")
-              : t("منبع رسمی", "Official source")
-          }}
-          <Icon name="lucide:external-link" />
-        </a>
+          <Icon name="lucide:book-open" />
+          {{ t("درباره‌ی مناسبت", "About this occasion") }}
+        </NuxtLink>
       </template>
       <template v-else>
-        <div
-          v-for="item in snippets"
-          :key="item.label"
-          class="mt-2.5 rounded-xl bg-snippet px-4 py-[13px] font-mono text-[13px]"
-          dir="ltr"
-        >
+        <div class="mt-2.5 rounded-xl bg-snippet px-4 py-[13px] font-mono text-[13px]" dir="ltr">
           <div class="flex items-center justify-between gap-[0.6rem]">
-            {{ item.label }}
-            <button
-              class="flex items-center gap-[0.6rem] text-mint"
-              @click="copy(item.label, item.text)"
-            >
-              <Icon :name="status === item.label ? 'lucide:check' : 'lucide:copy'" />
-              {{ status === item.label ? t("کپی شد", "Copied") : t("کپی", "Copy") }}
+            JSON
+            <button class="flex items-center gap-[0.6rem] text-mint" @click="copy">
+              <Icon :name="status === 'copied' ? 'lucide:check' : 'lucide:copy'" />
+              {{ status === "copied" ? t("کپی شد", "Copied") : t("کپی", "Copy") }}
             </button>
           </div>
           <pre
-            class="mt-2 max-h-[175px] overflow-auto font-mono text-[13px]/[1.6] break-words whitespace-pre-wrap text-[#c6d5e8]"
-            >{{ item.text }}</pre>
+            class="mt-2 max-h-[40dvh] overflow-auto font-mono text-[13px]/[1.6] break-words whitespace-pre-wrap text-[#c6d5e8]"
+            >{{ json }}</pre>
         </div>
         <p v-if="status === 'error'" role="alert" class="leading-[1.8] text-[#bdc9db]">
           {{

@@ -1,14 +1,10 @@
 import type { Calendar, Holiday } from "../types/holiday";
 import { dateToJalali } from "./jalali";
+import { dateToHijri } from "./hijri";
 
 export function shiftDay(date: Date, delta: number) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta, 12);
 }
-
-const lunar = new Intl.DateTimeFormat("en-US-u-ca-islamic-umalqura", {
-  month: "numeric",
-  day: "numeric",
-});
 
 export function monthDay(date: Date, calendar: Calendar) {
   if (calendar === "jalali") {
@@ -16,11 +12,8 @@ export function monthDay(date: Date, calendar: Calendar) {
     return [jm, jd] as const;
   }
   if (calendar === "hijri") {
-    const parts = lunar.formatToParts(date);
-    return [
-      Number(parts.find((p) => p.type === "month")?.value),
-      Number(parts.find((p) => p.type === "day")?.value),
-    ] as const;
+    const { hm, hd } = dateToHijri(date);
+    return [hm, hd] as const;
   }
   return [date.getMonth() + 1, date.getDate()] as const;
 }
