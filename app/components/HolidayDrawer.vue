@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { calendars, type Observance } from "#shared/types/holiday";
+import { dateToHijri } from "#shared/utils/hijri";
 const props = defineProps<{ event: Observance }>();
 defineEmits<{ close: [] }>();
 const { lang, other, t, calName, sourceName, format } = useI18nState();
@@ -11,6 +12,9 @@ const snippets = computed(() => [
   { label: "JSON", text: JSON.stringify(props.event.raw, null, 2) },
   { label: "GitHub", text: repository },
 ]);
+const estimated = computed(
+  () => dateToHijri(props.event.date).estimated || dateToHijri(props.event.end).estimated,
+);
 async function copy(label: string, value: string) {
   try {
     await navigator.clipboard.writeText(value);
@@ -98,10 +102,10 @@ onBeforeUnmount(() => dialog.value?.close());
             </dd>
           </div>
         </dl>
-        <small class="text-soft">{{
+        <small v-if="estimated" class="text-soft">{{
           t(
-            "تاریخ‌های قمری بر پایه تقویم ام‌القری هستند.",
-            "Lunar dates follow the Umm al-Qura calendar.",
+            "تاریخ قمری با علامت ≈ تخمینی است و ممکن است با رؤیت هلال در ایران تغییر کند.",
+            "Lunar dates marked ≈ are estimates pending moon sighting in Iran.",
           )
         }}</small>
         <a

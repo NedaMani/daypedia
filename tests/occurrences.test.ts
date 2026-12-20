@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { calendars, sources, type Holiday } from "../shared/types/holiday";
 import { occurrenceFinder, monthDay, shiftDay } from "../shared/utils/occurrences";
 import { metadata } from "../app/utils/holidaySources";
+import { dateToHijri } from "../shared/utils/hijri";
+import { formatHijriDate } from "../shared/utils/format";
 
 const jalali: Holiday[] = [
   {
@@ -174,6 +176,23 @@ const records = { jalali, hijri, gregorian };
 const start = new Date(2026, 11, 19, 12);
 
 describe("calendar occurrences", () => {
+  it("uses the Iranian end of Ramadan for filtering, display and Eid", () => {
+    const lastDay = new Date(2026, 2, 20, 23, 59);
+    expect(monthDay(lastDay, "hijri")).toEqual([9, 30]);
+    expect(formatHijriDate(lastDay, "fa", "date")).toBe("۳۰ رمضان ۱۴۴۷");
+    expect(formatHijriDate(lastDay, "en", "month")).toBe("Ramadan");
+    const eid = occurrenceFinder(lastDay, "hijri", hijri)(hijri[0]!)!;
+    expect(eid.date).toEqual(new Date(2026, 2, 21, 12));
+    expect(formatHijriDate(eid.date, "en", "date")).toBe("Shawwal 1, 1447");
+  });
+
+  it("keeps projected months continuous with the last published Iranian month", () => {
+    const end = new Date(2027, 3, 7, 12);
+    expect(dateToHijri(end)).toEqual({ hy: 1448, hm: 10, hd: 29, estimated: false });
+    expect(dateToHijri(shiftDay(end, 1))).toEqual({ hy: 1448, hm: 11, hd: 1, estimated: true });
+    expect(formatHijriDate(shiftDay(end, 1))).toContain("≈");
+  });
+
   it("resolves every fixture event to its current or next occurrence", () => {
     const labels = new Set<string>();
     for (const cal of calendars) {

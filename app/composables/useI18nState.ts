@@ -1,6 +1,7 @@
 import type { Calendar, Source } from "#shared/types/holiday";
+import { formatHijriDate } from "#shared/utils/format";
 
-const ids = { gregorian: "gregory", jalali: "persian", hijri: "islamic-umalqura" };
+const ids = { gregorian: "gregory", jalali: "persian" };
 
 export function useI18nState() {
   const lang = useState<"fa" | "en">("language", () => "fa");
@@ -21,6 +22,8 @@ export function useI18nState() {
     calendar: Calendar,
     options: Intl.DateTimeFormatOptions = { year: "numeric", month: "long", day: "numeric" },
   ) {
+    if (calendar === "hijri")
+      return formatHijriDate(date, lang.value, options.day ? "date" : "month");
     const formatter = new Intl.DateTimeFormat(lang.value, { ...options, calendar: ids[calendar] });
     return formatter
       .formatToParts(date)
