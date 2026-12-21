@@ -33,109 +33,113 @@ onBeforeUnmount(() => dialog.value?.close());
     @close="$emit('close')"
     @click.self="dialog?.close()"
   >
-    <div class="p-7 max-[750px]:p-5">
-      <div class="flex items-center justify-between gap-[0.6rem]">
-        <span class="flex items-center gap-[0.6rem] text-(--accent)"
-          ><Icon :name="calendarIcons[event.calendar]" />{{
-            event.sources.map(sourceName).join(" / ")
-          }}</span
-        >
-        <button
-          class="flex min-h-9 w-9 items-center justify-center rounded-full border border-[#ffffff29] bg-[#111826bf] p-0 text-[13px] hover:-translate-y-0.5 hover:border-[#64e7d28c] hover:bg-[#182a35]"
-          :aria-label="t('بستن', 'Close')"
-          @click="dialog?.close()"
-        >
-          <Icon name="lucide:x" />
-        </button>
-      </div>
-      <h2
-        id="event-title"
-        class="mt-[18px] mb-1.5 flex items-center gap-[13px] text-2xl font-[690] [&_.iconify]:text-[1em] [&_.iconify]:text-mint"
-      >
-        {{ event.raw.title[lang] }}
-      </h2>
-      <p
-        class="self-start text-sm leading-[1.8] text-soft [text-align:match-parent]"
-        :lang="other"
-        dir="auto"
-      >
-        {{ event.raw.title[other] }}
-      </p>
-      <div class="mt-[13px] mb-5 flex gap-6 border-b border-line text-[#98a8c1] max-[750px]:gap-4">
-        <button
-          class="flex items-center gap-[0.6rem] border-b-2 border-transparent py-3 text-[15px] aria-pressed:border-mint aria-pressed:text-mint max-[750px]:text-[13px]"
-          :aria-pressed="!dev"
-          @click="dev = false"
-        >
-          {{ t("نمای کلی", "Overview") }}
-        </button>
-        <button
-          class="flex items-center gap-[0.6rem] border-b-2 border-transparent py-3 text-[15px] aria-pressed:border-mint aria-pressed:text-mint max-[750px]:text-[13px]"
-          :aria-pressed="dev"
-          @click="dev = true"
-        >
-          <Icon name="lucide:code-xml" />{{ t("برای توسعه‌دهندگان", "For developers") }}
-        </button>
-      </div>
-      <template v-if="!dev">
-        <p v-if="event.description" class="leading-[1.8] text-[#bdc9db]">
-          {{ event.description[lang] }}
-        </p>
-        <dl class="mt-4 mb-2.5">
-          <div
-            v-for="cal in calendars"
-            :key="cal"
-            class="flex items-center justify-between gap-3.5 border-b border-line py-4"
-            :class="cal"
+    <UiScrollArea class="max-h-[90dvh]" :dir="lang === 'fa' ? 'rtl' : 'ltr'">
+      <div class="p-7 max-[750px]:p-5">
+        <div class="flex items-center justify-between gap-[0.6rem]">
+          <span class="flex items-center gap-[0.6rem] text-(--accent)"
+            ><Icon :name="calendarIcons[event.calendar]" />{{
+              event.sources.map(sourceName).join(" / ")
+            }}</span
           >
-            <dt
-              class="flex items-center gap-[0.6rem] whitespace-nowrap max-[750px]:text-[13px] [&_.iconify]:text-(--accent)"
-            >
-              <Icon :name="calendarIcons[cal]" />{{ calName(cal) }}
-            </dt>
-            <dd class="text-end font-mono text-sm text-[#d3dded] max-[750px]:text-[13px]">
-              {{ format(event.date, cal)
-              }}<template v-if="event.date < event.end"> – {{ format(event.end, cal) }}</template>
-            </dd>
-          </div>
-        </dl>
-        <small v-if="estimated" class="text-soft">{{
-          t(
-            "تاریخ قمری با علامت ≈ تخمینی است و ممکن است با رؤیت هلال در ایران تغییر کند.",
-            "Lunar dates marked ≈ are estimates pending moon sighting in Iran.",
-          )
-        }}</small>
-        <NuxtLink
-          v-if="articlePath"
-          :to="articlePath"
-          class="mt-5 flex min-h-12 w-fit items-center gap-3 rounded-xl border border-mint/40 bg-mint/10 px-5 font-semibold text-mint hover:bg-mint/20"
-        >
-          <Icon name="lucide:book-open" />
-          {{ t("درباره‌ی مناسبت", "About this occasion") }}
-        </NuxtLink>
-      </template>
-      <template v-else>
-        <div class="mt-2.5 rounded-xl bg-snippet px-4 py-[13px] font-mono text-[13px]" dir="ltr">
-          <div class="flex items-center justify-between gap-[0.6rem]">
-            JSON
-            <button class="flex items-center gap-[0.6rem] text-mint" @click="copy">
-              <Icon :name="status === 'copied' ? 'lucide:check' : 'lucide:copy'" />
-              {{ status === "copied" ? t("کپی شد", "Copied") : t("کپی", "Copy") }}
-            </button>
-          </div>
-          <pre
-            class="mt-2 max-h-[40dvh] overflow-auto font-mono text-[13px]/[1.6] break-words whitespace-pre-wrap text-[#c6d5e8]"
-            >{{ json }}</pre>
+          <button
+            class="flex min-h-9 w-9 items-center justify-center rounded-full border border-[#ffffff29] bg-[#111826bf] p-0 text-[13px] hover:-translate-y-0.5 hover:border-[#64e7d28c] hover:bg-[#182a35]"
+            :aria-label="t('بستن', 'Close')"
+            @click="dialog?.close()"
+          >
+            <Icon name="lucide:x" />
+          </button>
         </div>
-        <p v-if="status === 'error'" role="alert" class="leading-[1.8] text-[#bdc9db]">
-          {{
-            t(
-              "کپی خودکار ممکن نیست. متن را انتخاب کنید.",
-              "Clipboard unavailable. Select the text to copy it manually.",
-            )
-          }}
+        <h2
+          id="event-title"
+          class="mt-[18px] mb-1.5 flex items-start gap-[13px] text-2xl leading-snug font-[690] [&_.iconify]:mt-1 [&_.iconify]:shrink-0 [&_.iconify]:text-[1em] [&_.iconify]:text-mint"
+        >
+          <span class="min-w-0 break-words">{{ event.raw.title[lang] }}</span>
+        </h2>
+        <p
+          class="self-start text-sm leading-[1.8] text-soft [text-align:match-parent]"
+          :lang="other"
+          dir="auto"
+        >
+          {{ event.raw.title[other] }}
         </p>
-      </template>
-    </div>
+        <div
+          class="mt-[13px] mb-5 flex gap-6 border-b border-line text-[#98a8c1] max-[750px]:gap-4"
+        >
+          <button
+            class="flex items-center gap-[0.6rem] border-b-2 border-transparent py-3 text-[15px] aria-pressed:border-mint aria-pressed:text-mint max-[750px]:text-[13px]"
+            :aria-pressed="!dev"
+            @click="dev = false"
+          >
+            {{ t("نمای کلی", "Overview") }}
+          </button>
+          <button
+            class="flex items-center gap-[0.6rem] border-b-2 border-transparent py-3 text-[15px] aria-pressed:border-mint aria-pressed:text-mint max-[750px]:text-[13px]"
+            :aria-pressed="dev"
+            @click="dev = true"
+          >
+            <Icon name="lucide:code-xml" />{{ t("برای توسعه‌دهندگان", "For developers") }}
+          </button>
+        </div>
+        <template v-if="!dev">
+          <p v-if="event.description" class="leading-[1.8] text-[#bdc9db]">
+            {{ event.description[lang] }}
+          </p>
+          <dl class="mt-4 mb-2.5">
+            <div
+              v-for="cal in calendars"
+              :key="cal"
+              class="flex items-center justify-between gap-3.5 border-b border-line py-4"
+              :class="cal"
+            >
+              <dt
+                class="flex items-center gap-[0.6rem] whitespace-nowrap max-[750px]:text-[13px] [&_.iconify]:text-(--accent)"
+              >
+                <Icon :name="calendarIcons[cal]" />{{ calName(cal) }}
+              </dt>
+              <dd class="text-end font-mono text-sm text-[#d3dded] max-[750px]:text-[13px]">
+                {{ format(event.date, cal)
+                }}<template v-if="event.date < event.end"> – {{ format(event.end, cal) }}</template>
+              </dd>
+            </div>
+          </dl>
+          <small v-if="estimated" class="text-soft">{{
+            t(
+              "تاریخ قمری با علامت ≈ تخمینی است و ممکن است با رؤیت هلال در ایران تغییر کند.",
+              "Lunar dates marked ≈ are estimates pending moon sighting in Iran.",
+            )
+          }}</small>
+          <NuxtLink
+            v-if="articlePath"
+            :to="articlePath"
+            class="mt-5 flex min-h-12 w-fit items-center gap-3 rounded-xl border border-mint/40 bg-mint/10 px-5 font-semibold text-mint hover:bg-mint/20"
+          >
+            <Icon name="lucide:book-open" />
+            {{ t("درباره‌ی مناسبت", "About this occasion") }}
+          </NuxtLink>
+        </template>
+        <template v-else>
+          <div class="mt-2.5 rounded-xl bg-snippet px-4 py-[13px] font-mono text-[13px]" dir="ltr">
+            <div class="flex items-center justify-between gap-[0.6rem]">
+              JSON
+              <button class="flex items-center gap-[0.6rem] text-mint" @click="copy">
+                <Icon :name="status === 'copied' ? 'lucide:check' : 'lucide:copy'" />
+                {{ status === "copied" ? t("کپی شد", "Copied") : t("کپی", "Copy") }}
+              </button>
+            </div>
+            <pre
+              class="mt-2 max-h-[40dvh] overflow-auto font-mono text-[13px]/[1.6] break-words whitespace-pre-wrap text-[#c6d5e8]"
+              >{{ json }}</pre>
+          </div>
+          <p v-if="status === 'error'" role="alert" class="leading-[1.8] text-[#bdc9db]">
+            {{
+              t(
+                "کپی خودکار ممکن نیست. متن را انتخاب کنید.",
+                "Clipboard unavailable. Select the text to copy it manually.",
+              )
+            }}
+          </p>
+        </template>
+      </div>
+    </UiScrollArea>
   </dialog>
 </template>

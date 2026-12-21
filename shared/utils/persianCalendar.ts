@@ -16,71 +16,23 @@ import {
   type EventType,
 } from "persian-holidays";
 import type { JalaliDate } from "../types/date.ts";
+import {
+  dateToJalali,
+  jalaliMonthLength,
+  jalaliToGregorianFields,
+  shiftJalaliMonth,
+  tehranDateTime,
+} from "./jalali.ts";
 
 const persianCalendar = new PersianCalendar();
 const gregorianCalendar = new GregorianCalendar();
 const iranHijri = createIranEstehlal();
 
-/** Daypedia always runs on Iran time, wherever the visitor is. */
-export const TEHRAN_TIME_ZONE = "Asia/Tehran";
-
-const tehranFormatter = new Intl.DateTimeFormat("en-CA", {
-  timeZone: TEHRAN_TIME_ZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hourCycle: "h23",
-});
-
-export interface TehranDateTime {
-  year: number;
-  month: number;
-  day: number;
-  hour: number;
-  minute: number;
-  second: number;
-}
-
-/** Wall-clock fields of an instant in Asia/Tehran. */
-export function tehranDateTime(date: Date): TehranDateTime {
-  const fields: Record<string, number> = {};
-  for (const part of tehranFormatter.formatToParts(date)) {
-    if (part.type !== "literal") fields[part.type] = Number(part.value);
-  }
-  return {
-    year: fields.year ?? 0,
-    month: fields.month ?? 0,
-    day: fields.day ?? 0,
-    hour: fields.hour ?? 0,
-    minute: fields.minute ?? 0,
-    second: fields.second ?? 0,
-  };
-}
-
 /** Convert a JS Date to its Jalali date in Asia/Tehran (@internationalized/date). */
-export function dateToJalali(date: Date): JalaliDate {
-  const t = tehranDateTime(date);
-  const gregorian = new CalendarDate(gregorianCalendar, t.year, t.month, t.day);
-  const persian = toCalendar(gregorian, persianCalendar);
-  return { jy: persian.year, jm: persian.month, jd: persian.day };
-}
 
 /** Gregorian fields of a Jalali date (@internationalized/date). */
-export function jalaliToGregorianFields(j: JalaliDate): { gy: number; gm: number; gd: number } {
-  const gregorian = toCalendar(
-    new CalendarDate(persianCalendar, j.jy, j.jm, j.jd),
-    gregorianCalendar,
-  );
-  return { gy: gregorian.year, gm: gregorian.month, gd: gregorian.day };
-}
 
 /** Length of a Jalali month via the Persian calendar. */
-export function jalaliMonthLength(jy: number, jm: number): number {
-  return persianCalendar.getDaysInMonth(new CalendarDate(persianCalendar, jy, jm, 1));
-}
 
 export interface CalendarGridCell {
   jalali: JalaliDate;
@@ -156,10 +108,6 @@ export function jalaliCalendarGrid42(jy: number, jm: number): CalendarGridCell42
 }
 
 /** Shift a Jalali year/month by delta months. */
-export function shiftJalaliMonth(jy: number, jm: number, delta: number): JalaliDate {
-  const shifted = new CalendarDate(persianCalendar, jy, jm, 1).add({ months: delta });
-  return { jy: shifted.year, jm: shifted.month, jd: 1 };
-}
 
 export const HIJRI_MONTHS_FA = [
   "محرم",
@@ -436,6 +384,16 @@ function toPackageOccasion(
   g: { gy: number; gm: number; gd: number },
 ): PackageOccasion {
   return { id: event.id, title: event.title, calendar, gy: g.gy, gm: g.gm, gd: g.gd };
+}
+
+/** Hijri (estehlal) fields for a Gregorian day, or null outside the dataset. */
+export function hijriFieldsFromGregorian(
+  gy: number,
+  gm: number,
+  gd: number,
+): { y: number; m: number; d: number } | null {
+  const h = iranHijri.gregorianToHijri(gy, gm, gd);
+  return h ? { y: h.hy, m: h.hm, d: h.hd } : null;
 }
 
 /** All occasions (any kind) falling in the given calendar month, from persian-holidays. */

@@ -109,6 +109,9 @@ export function jalaaliMonthLength(jy: number, jm: number): number {
   return persianCalendar.getDaysInMonth(new CalendarDate(persianCalendar, jy, jm, 1));
 }
 
+/** Alias matching the naming used by the multi-calendar utilities. */
+export const jalaliMonthLength = jalaaliMonthLength;
+
 /** A Jalali year is leap when Esfand (month 12) has 30 days. */
 export function isLeapJalaaliYear(jy: number): boolean {
   return jalaaliMonthLength(jy, 12) === 30;
