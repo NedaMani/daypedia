@@ -8,6 +8,9 @@ import {
   hijriMonthInfo,
   jalaliMonthLength,
   monthGrid42,
+  occasionsInMonth,
+  occasionsOnGregorian,
+  officialHolidayGregorianKeys,
   shiftJalaliMonth,
   tehranDateTime,
   todayInCalendar,
@@ -18,7 +21,6 @@ import { JALALI_MONTHS, PERSIAN_WEEKDAYS } from "#shared/utils/jalali";
 
 const { t, fa, lang, format } = useI18nState();
 const now = useNow();
-const { events } = useHolidays();
 
 type GregorianFields = { gy: number; gm: number; gd: number };
 
@@ -223,42 +225,43 @@ const showGregorian = shallowRef(false);
 const showOccasionDots = shallowRef(false);
 const settingsOpen = shallowRef(false);
 
-// --- Occasions (real data from useHolidays) ---
-function inViewedMonth(eventDate: Date): boolean {
+// --- Occasions (real data from the persian-holidays package) ---
+const monthOccasions = computed(() => {
   const v = viewedCurrent.value;
-  if (!v) return false;
-  const f = todayInCalendar(kind.value, eventDate);
-  return f !== null && f.y === v.y && f.m === v.m;
-}
+  return v ? occasionsInMonth(kind.value, v.y, v.m) : [];
+});
 
-const monthOccasions = computed(() =>
-  events.value
-    .filter((event) => inViewedMonth(event.date))
-    .sort((a, b) => a.date.getTime() - b.date.getTime()),
-);
+/** Official Iranian holidays (persian-holidays isHolidayInIran) as Gregorian day keys. */
+const officialHolidayKeys = computed(() => {
+  const jy = cells.value.find((c) => c.inMonth)?.jalali.jy ?? todayJalali.value?.jy;
+  const keys = new Set<string>();
+  if (!jy) return keys;
+  for (const year of [jy - 1, jy, jy + 1]) {
+    for (const key of officialHolidayGregorianKeys(year)) keys.add(key);
+  }
+  return keys;
+});
+
+function isOfficialHoliday(cell: MonthGridCell): boolean {
+  return officialHolidayKeys.value.has(`${cell.gy}-${cell.gm}-${cell.gd}`);
+}
 
 const occasionsByLabel = computed(() => {
   const map = new Map<number, string>();
-  for (const event of monthOccasions.value) {
-    const f = todayInCalendar(kind.value, event.date);
-    if (f && !map.has(f.d)) map.set(f.d, event.calendar);
+  for (const item of monthOccasions.value) {
+    const f = todayInCalendar(kind.value, gregorianFieldsToTehranNoon(item.gy, item.gm, item.gd));
+    if (f && !map.has(f.d)) map.set(f.d, item.calendar);
   }
   return map;
 });
 
 const selectedOccasions = computed(() =>
   selectedGregorian.value
-    ? events.value.filter((event) => {
-        const t = tehranDateTime(event.date);
-        const end = tehranDateTime(event.end);
-        const s = selectedGregorian.value;
-        if (!s) return false;
-        const day = Date.UTC(s.gy, s.gm - 1, s.gd);
-        return (
-          day >= Date.UTC(t.year, t.month - 1, t.day) &&
-          day <= Date.UTC(end.year, end.month - 1, end.day)
-        );
-      })
+    ? occasionsOnGregorian(
+        selectedGregorian.value.gy,
+        selectedGregorian.value.gm,
+        selectedGregorian.value.gd,
+      )
     : [],
 );
 
@@ -546,7 +549,9 @@ const kindTitle = computed(() =>
                   ? 'border-line bg-surface text-ink hover:border-mint/50'
                   : 'border-line/60 bg-surface/40 text-soft/50 hover:border-mint/40',
               isSelected(cell) ? 'font-bold ring-2 ring-mint' : '',
-              cell.weekday === 6 && cell.inMonth && !isCellToday(cell) ? 'text-red-400' : '',
+              cell.inMonth && !isCellToday(cell) && (cell.weekday === 6 || isOfficialHoliday(cell))
+                ? 'text-red-400'
+                : '',
             ]"
             :aria-label="`${format(gregorianFieldsToTehranNoon(cell.gy, cell.gm, cell.gd), 'jalali', { weekday: 'long', day: 'numeric', month: 'long' })}`"
             :aria-current="isCellToday(cell) ? 'date' : undefined"
@@ -679,7 +684,7 @@ const kindTitle = computed(() =>
             >
               <li
                 v-for="occasion in selectedOccasions"
-                :key="occasion.raw.id"
+                :key="`${occasion.calendar}-${occasion.id}-${occasion.gy}`"
                 class="flex items-center gap-2 text-sm text-ink"
               >
                 <span
@@ -687,7 +692,7 @@ const kindTitle = computed(() =>
                   :style="{ background: accentByCalendar[occasion.calendar] }"
                   aria-hidden="true"
                 />
-                {{ occasion.raw.title[lang] }}
+                {{ occasion.title[lang] }}
               </li>
             </ul>
           </template>
@@ -700,11 +705,18 @@ const kindTitle = computed(() =>
             {{ t("مناسبت‌های ماه", "This month’s observances") }}
           </h3>
           <ul v-if="monthOccasions.length" class="mt-4 max-h-80 space-y-5 overflow-y-auto pe-1">
-            <li v-for="occasion in monthOccasions" :key="occasion.raw.id">
+            <li
+              v-for="occasion in monthOccasions"
+              :key="`${occasion.calendar}-${occasion.id}-${occasion.gy}`"
+            >
               <button
                 type="button"
                 class="flex w-full items-center gap-2 text-start"
-                @click="selectGregorianOf(occasion.date)"
+                @click="
+                  selectGregorianOf(
+                    gregorianFieldsToTehranNoon(occasion.gy, occasion.gm, occasion.gd),
+                  )
+                "
               >
                 <span
                   class="mt-1.5 size-2.5 shrink-0 rounded-full"
@@ -714,15 +726,19 @@ const kindTitle = computed(() =>
                 <span class="min-w-0">
                   <span class="tnum block text-sm text-soft">
                     {{
-                      format(occasion.date, kind, {
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                      })
+                      format(
+                        gregorianFieldsToTehranNoon(occasion.gy, occasion.gm, occasion.gd),
+                        kind,
+                        {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        },
+                      )
                     }}
                   </span>
                   <span class="mt-0.5 block text-lg font-medium leading-snug text-ink">
-                    {{ occasion.raw.title[lang] }}
+                    {{ occasion.title[lang] }}
                   </span>
                 </span>
               </button>

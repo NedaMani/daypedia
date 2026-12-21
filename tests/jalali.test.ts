@@ -9,7 +9,7 @@ import {
 } from "../shared/utils/jalali";
 import { formatHijriDate, formatPersianDate, toFaDigits } from "../shared/utils/format";
 
-describe("jalali conversion (jalaali-js)", () => {
+describe("jalali conversion (@internationalized/date)", () => {
   it("converts 2024-03-20 to 1403-01-01 (Nowruz)", () => {
     expect(dateToJalali(new Date(2024, 2, 20, 12))).toEqual({ jy: 1403, jm: 1, jd: 1 });
   });
