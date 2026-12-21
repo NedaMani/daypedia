@@ -6,7 +6,7 @@ import {
   getDayOfWeek,
   toCalendar,
 } from "@internationalized/date";
-import { createIranEstehlal } from "iran-estehlal";
+import { createIranEstehlal, IRAN_HIJRI_MONTHS } from "iran-estehlal";
 import {
   getEvents,
   getMonthEvents,
@@ -26,7 +26,18 @@ import {
 
 const persianCalendar = new PersianCalendar();
 const gregorianCalendar = new GregorianCalendar();
-const iranHijri = createIranEstehlal();
+const umalquraCalendar = new IslamicUmalquraCalendar();
+/**
+ * Iranian Hijri timeline: estehlal month lengths where published, Umm al-Qura
+ * month lengths everywhere else (same fallback as shared/utils/hijri.ts), so
+ * conversions stay continuous instead of returning null past the dataset.
+ */
+const iranHijri = createIranEstehlal((year, month) => {
+  const length = umalquraCalendar.getDaysInMonth(
+    new CalendarDate(umalquraCalendar, year, month, 1),
+  );
+  return length === 29 || length === 30 ? length : null;
+});
 
 /** Convert a JS Date to its Jalali date in Asia/Tehran (@internationalized/date). */
 
@@ -163,30 +174,53 @@ interface HijriMonthInfo {
 
 /**
  * Gregorian start/length of an Iranian Hijri month, found by scanning
- * Gregorian days through the estehlal conversion. Null outside the
- * 1340–1448 AH dataset.
+ * Gregorian days through the estehlal conversion (Umm al-Qura lengths where
+ * estehlal has no data). Falls back to a direct Umm al-Qura month only if
+ * the scan cannot locate the month.
  */
+const hijriMonthInfoCache = new Map<string, HijriMonthInfo | null>();
+
 export function hijriMonthInfo(hy: number, hm: number): HijriMonthInfo | null {
+  const cacheKey = `${hy}-${hm}`;
+  if (hijriMonthInfoCache.has(cacheKey)) return hijriMonthInfoCache.get(cacheKey) ?? null;
   let cursor = { gy: hy + 578, gm: 1, gd: 1 };
-  for (let i = 0; i < 800; i++) {
-    const h = iranHijri.gregorianToHijri(cursor.gy, cursor.gm, cursor.gd);
-    if (h && h.hy === hy && h.hm === hm && h.hd === 1) {
-      let length = 0;
-      let day = { ...cursor };
-      for (;;) {
-        const c = iranHijri.gregorianToHijri(day.gy, day.gm, day.gd);
-        if (!c || c.hy !== hy || c.hm !== hm) break;
-        length++;
-        day = addGregorianDays(day.gy, day.gm, day.gd, 1);
+  try {
+    for (let i = 0; i < 800; i++) {
+      const h = iranHijri.gregorianToHijri(cursor.gy, cursor.gm, cursor.gd);
+      if (h && h.hy === hy && h.hm === hm && h.hd === 1) {
+        let length = 0;
+        let day = { ...cursor };
+        for (;;) {
+          const c = iranHijri.gregorianToHijri(day.gy, day.gm, day.gd);
+          if (!c || c.hy !== hy || c.hm !== hm) break;
+          length++;
+          day = addGregorianDays(day.gy, day.gm, day.gd, 1);
+        }
+        const info = { start: cursor, length };
+        hijriMonthInfoCache.set(cacheKey, info);
+        return info;
       }
-      return { start: cursor, length };
+      cursor = addGregorianDays(cursor.gy, cursor.gm, cursor.gd, 1);
     }
-    cursor = addGregorianDays(cursor.gy, cursor.gm, cursor.gd, 1);
+  } catch {
+    // Scan failed (out of range); the direct Umm al-Qura month below still applies.
   }
-  return null;
+  try {
+    const startCal = new CalendarDate(umalquraCalendar, hy, hm, 1);
+    const g = toCalendar(startCal, gregorianCalendar);
+    const info = {
+      start: { gy: g.year, gm: g.month, gd: g.day },
+      length: umalquraCalendar.getDaysInMonth(startCal),
+    };
+    hijriMonthInfoCache.set(cacheKey, info);
+    return info;
+  } catch {
+    hijriMonthInfoCache.set(cacheKey, null);
+    return null;
+  }
 }
 
-/** Today in the given calendar (Tehran). Null for Hijri outside estehlal data. */
+/** Today in the given calendar (Tehran). Hijri uses estehlal, Umm al-Qura past its dataset. */
 export function todayInCalendar(
   kind: CalendarKind,
   date: Date,
@@ -197,8 +231,7 @@ export function todayInCalendar(
     const j = dateToJalali(date);
     return { y: j.jy, m: j.jm, d: j.jd };
   }
-  const h = iranHijri.gregorianToHijri(t.year, t.month, t.day);
-  return h ? { y: h.hy, m: h.hm, d: h.hd } : null;
+  return hijriFieldsFromGregorian(t.year, t.month, t.day);
 }
 
 /**
@@ -249,13 +282,13 @@ export function monthGrid42(kind: CalendarKind, y: number, m: number): MonthGrid
   const offset = getDayOfWeek(firstGregorian, "fa-IR");
   return Array.from({ length: 42 }, (_, i) => {
     const f = addGregorianDays(info.start.gy, info.start.gm, info.start.gd, i - offset);
-    const h = iranHijri.gregorianToHijri(f.gy, f.gm, f.gd);
+    const h = hijriFieldsFromGregorian(f.gy, f.gm, f.gd);
     const jalali = dateToJalali(gregorianFieldsToTehranNoon(f.gy, f.gm, f.gd));
     return {
       gy: f.gy,
       gm: f.gm,
       gd: f.gd,
-      label: h?.hd ?? f.gd,
+      label: h?.d ?? f.gd,
       weekday: i % 7,
       inMonth: i >= offset && i < offset + info.length,
       jalali,
@@ -284,16 +317,17 @@ function toFaDigits(value: string | number): string {
 }
 
 /**
- * Iranian Hijri (estehlal) date for a Jalali date, e.g. «۱۰ رجب ۱۴۴۸ ه‍.ق.».
- * Returns '' outside the 1340–1448 AH estehlal dataset instead of inventing
- * a fallback conversion.
+ * Iranian Hijri date for a Jalali date, e.g. «۱۰ رجب ۱۴۴۸ ه‍.ق.». Months
+ * missing from the estehlal dataset are estimated from Umm al-Qura and
+ * marked with «≈» (same convention as formatHijriDate).
  */
 export function hijriIranianFromJalali(j: JalaliDate): string {
   const g = jalaliToGregorianFields(j);
-  const hijri = iranHijri.gregorianToHijri(g.gy, g.gm, g.gd);
+  const hijri = hijriFieldsFromGregorian(g.gy, g.gm, g.gd);
   if (!hijri) return "";
-  const month: string = HIJRI_MONTHS[hijri.hm - 1] ?? "";
-  return `${toFaDigits(hijri.hd)} ${month} ${toFaDigits(hijri.hy)} ه‍.ق.`;
+  const month: string = HIJRI_MONTHS[hijri.m - 1] ?? "";
+  const estimated = !IRAN_HIJRI_MONTHS[hijri.y]?.[hijri.m - 1];
+  return `${estimated ? "≈ " : ""}${toFaDigits(hijri.d)} ${month} ${toFaDigits(hijri.y)} ه‍.ق.`;
 }
 
 // --- Official Iranian holidays via the persian-holidays engine ---
@@ -301,7 +335,6 @@ export function hijriIranianFromJalali(j: JalaliDate): string {
 // Jalali/Gregorian; Iranian Hijri month starts/lengths from the
 // estehlal dataset (Umm al-Qura only as out-of-range fallback).
 
-const umalquraCalendar = new IslamicUmalquraCalendar();
 let adapterInstalled = false;
 
 function ensureAdapter(): void {
@@ -386,15 +419,31 @@ function toPackageOccasion(
   return { id: event.id, title: event.title, calendar, gy: g.gy, gm: g.gm, gd: g.gd };
 }
 
-/** Hijri (estehlal) fields for a Gregorian day, or null outside the dataset. */
+/**
+ * Hijri fields for a Gregorian day: Iranian estehlal where published,
+ * Umm al-Qura (@internationalized/date) where estehlal has no data, so
+ * navigating months past the dataset never loses the Hijri date.
+ */
 export function hijriFieldsFromGregorian(
   gy: number,
   gm: number,
   gd: number,
 ): { y: number; m: number; d: number } | null {
-  const h = iranHijri.gregorianToHijri(gy, gm, gd);
-  return h ? { y: h.hy, m: h.hm, d: h.hd } : null;
+  try {
+    const h = iranHijri.gregorianToHijri(gy, gm, gd);
+    if (h) return { y: h.hy, m: h.hm, d: h.hd };
+  } catch {
+    // Fall through to the direct Umm al-Qura conversion below.
+  }
+  try {
+    const u = toCalendar(new CalendarDate(gregorianCalendar, gy, gm, gd), umalquraCalendar);
+    return { y: u.year, m: u.month, d: u.day };
+  } catch {
+    return null;
+  }
 }
+
+const occasionsMonthCache = new Map<string, PackageOccasion[]>();
 
 /** All occasions (any kind) falling in the given calendar month, from persian-holidays. */
 export function occasionsInMonth(
@@ -402,6 +451,9 @@ export function occasionsInMonth(
   year: number,
   month: number,
 ): PackageOccasion[] {
+  const cacheKey = `${kind}:${year}:${month}`;
+  const cached = occasionsMonthCache.get(cacheKey);
+  if (cached) return cached;
   ensureAdapter();
   const events = getMonthEvents(kind as CalendarType, month, { year });
   const result: PackageOccasion[] = [];
@@ -425,19 +477,21 @@ export function occasionsInMonth(
       );
     }
   }
-  return result.sort((a, b) => a.gd - b.gd || a.gm - b.gm);
+  const sorted = result.sort((a, b) => a.gd - b.gd || a.gm - b.gm);
+  occasionsMonthCache.set(cacheKey, sorted);
+  return sorted;
 }
 
 /** All occasions from all three calendars on one Gregorian day. */
 export function occasionsOnGregorian(gy: number, gm: number, gd: number): PackageOccasion[] {
   ensureAdapter();
   const jalali = toCalendar(new CalendarDate(gregorianCalendar, gy, gm, gd), persianCalendar);
-  const hijri = iranHijri.gregorianToHijri(gy, gm, gd);
+  const hijri = hijriFieldsFromGregorian(gy, gm, gd);
   const queries: [CalendarKind, number, number][] = [
     ["jalali", jalali.year, jalali.month],
     ["gregorian", gy, gm],
   ];
-  if (hijri) queries.push(["hijri", hijri.hy, hijri.hm]);
+  if (hijri) queries.push(["hijri", hijri.y, hijri.m]);
   const seen = new Set<string>();
   const result: PackageOccasion[] = [];
   for (const [kind, y, m] of queries) {

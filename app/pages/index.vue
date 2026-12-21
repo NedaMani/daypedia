@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const { fa, t } = useI18nState();
-const { today, events, selected, surprise, loading, error } = useHolidays();
+const { events, selected, surprise } = useHolidays();
 
 function changeView(explorerMode: boolean) {
   if (explorerMode) void navigateTo("/explorer");
@@ -71,13 +71,6 @@ function changeView(explorerMode: boolean) {
           </template>
         </ClientOnly>
       </section>
-      <DaySpotlight
-        :today="today"
-        :events="events"
-        :loading="loading"
-        :error="error"
-        @select="selected = $event"
-      />
       <PersianCalendarSection />
     </main>
     <LayoutAppFooter />

@@ -4,7 +4,6 @@ import {
   HIJRI_MONTHS_FA,
   gregorianFieldsToTehranNoon,
   hijriFieldsFromGregorian,
-  hijriIranianFromJalali,
   monthGrid42,
   officialHolidayGregorianKeys,
   occasionsInMonth,
@@ -69,18 +68,6 @@ function weekNumber(row: MonthGridCell[]): number {
   for (let m = 1; m < first.jalali.jm; m++) doy += jalaliMonthLength(first.jalali.jy, m);
   return Math.floor((doy - 1) / 7) + 1;
 }
-
-const selectedJalali = computed<JalaliDate | null>(() =>
-  selectedGregorian.value
-    ? dateToJalali(
-        gregorianFieldsToTehranNoon(
-          selectedGregorian.value.gy,
-          selectedGregorian.value.gm,
-          selectedGregorian.value.gd,
-        ),
-      )
-    : null,
-);
 
 function selectGregorianOf(date: Date): void {
   const t = tehranDateTime(date);
@@ -251,6 +238,12 @@ const monthOccasions = computed(() => {
   return v ? occasionsInMonth(primaryKind.value, v.y, v.m) : [];
 });
 
+/** Remounts the month scroll area on every month change so its list always starts at the top. */
+const viewedMonthKey = computed(() => {
+  const v = viewed.value;
+  return v ? `${primaryKind.value}:${v.y}-${v.m}` : "";
+});
+
 const occasionsByDay = computed(() => {
   const map = new Map<string, string[]>();
   for (const cell of cells.value) {
@@ -279,15 +272,11 @@ function isOfficialHoliday(cell: MonthGridCell): boolean {
   return officialHolidayKeys.value.has(`${cell.gy}-${cell.gm}-${cell.gd}`);
 }
 
-const selectedOccasions = computed(() =>
-  selectedGregorian.value
-    ? occasionsOnGregorian(
-        selectedGregorian.value.gy,
-        selectedGregorian.value.gm,
-        selectedGregorian.value.gd,
-      )
-    : [],
-);
+const todayOccasions = computed(() => {
+  if (!now.value) return [];
+  const t = tehranDateTime(now.value);
+  return occasionsOnGregorian(t.year, t.month, t.day);
+});
 
 const accentByCalendar: Record<string, string> = {
   jalali: "var(--color-jalali)",
@@ -310,26 +299,6 @@ function marginNumbers(cell: MonthGridCell): readonly string[] {
   }
   return [toFaDigitsLocal(cell.jalali.jd), hijriText];
 }
-
-// --- Selected day details ---
-const selectedDetails = computed(() => {
-  const g = selectedGregorian.value;
-  if (!g) return null;
-  const instant = gregorianFieldsToTehranNoon(g.gy, g.gm, g.gd);
-  const todayG = now.value ? tehranDateTime(now.value) : null;
-  return {
-    weekday: format(instant, "gregorian", { weekday: "long" }),
-    jalaliLabel: format(instant, "jalali", { day: "numeric", month: "long", year: "numeric" }),
-    gregorianLabel: format(instant, "gregorian", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }),
-    hijriLabel: selectedJalali.value ? hijriIranianFromJalali(selectedJalali.value) : "",
-    isToday:
-      todayG !== null && g.gy === todayG.year && g.gm === todayG.month && g.gd === todayG.day,
-  };
-});
 
 // --- Keyboard navigation on the grid ---
 function moveSelection(deltaDays: number): void {
@@ -541,7 +510,7 @@ const kindTitle = computed(() =>
         </p>
         <div
           v-else
-          class="mt-2 grid grid-cols-[2rem_repeat(7,1fr)] gap-2.5 outline-none focus-visible:ring-2 focus-visible:ring-mint"
+          class="mt-2 grid grid-cols-[1.25rem_repeat(7,minmax(0,1fr))] gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-mint sm:grid-cols-[2rem_repeat(7,1fr)] sm:gap-2.5"
           tabindex="0"
           :aria-label="
             t('روزهای ماه؛ با کلیدهای جهت‌دار حرکت کنید', 'Days of the month; use arrow keys')
@@ -550,7 +519,7 @@ const kindTitle = computed(() =>
         >
           <template v-for="(row, rowIndex) in cellRows" :key="rowIndex">
             <span
-              class="tnum flex items-center justify-center text-xs text-soft/70"
+              class="tnum flex items-center justify-center text-[10px] text-soft/70 sm:text-xs"
               aria-hidden="true"
             >
               {{ toLocaleDigits(weekNumber(row)) }}
@@ -559,7 +528,7 @@ const kindTitle = computed(() =>
               v-for="cell in row"
               :key="`${cell.gy}-${cell.gm}-${cell.gd}`"
               type="button"
-              class="relative flex aspect-[8/7] flex-col items-center justify-center gap-1 rounded-[14px] border text-[26px] transition-colors"
+              class="relative flex aspect-[7/8] min-h-[56px] flex-col items-center justify-center gap-1.5 rounded-[14px] border text-[22px] transition-colors sm:aspect-[8/7] sm:gap-2 sm:text-[26px]"
               :class="[
                 isCellToday(cell)
                   ? 'border-indigo-400/60 bg-gradient-to-br from-indigo-500 to-blue-600 font-bold text-white'
@@ -582,7 +551,7 @@ const kindTitle = computed(() =>
               }}</span>
               <span
                 v-if="showMargins"
-                class="flex items-baseline gap-2 text-[11px] leading-none opacity-70"
+                class="flex items-baseline gap-2 text-[11px] leading-[1.2] opacity-70 sm:gap-2.5 sm:text-xs"
                 dir="ltr"
               >
                 <span v-for="(margin, mi) in marginNumbers(cell)" :key="mi" class="tnum">{{
@@ -650,105 +619,56 @@ const kindTitle = computed(() =>
         </div>
       </div>
 
-      <!-- Sidebar: selected day + month occasions -->
+      <!-- Sidebar: today + month occasions -->
       <aside class="flex min-w-0 flex-col gap-4">
         <div
-          class="relative flex h-[300px] items-stretch gap-3 overflow-hidden rounded-[20px] border border-line bg-surface p-6 sm:h-[320px]"
+          class="flex h-[340px] flex-col overflow-hidden rounded-[20px] border border-line bg-surface p-6"
         >
-          <div
-            v-if="selectedDetails"
-            class="flex h-full min-h-0 min-w-0 flex-1 flex-col pb-5 pt-1 sm:pb-1"
+          <h3 class="flex shrink-0 items-center gap-2 font-bold text-ink">
+            <Icon name="lucide:sun" class="size-4 text-amber-300" aria-hidden="true" />
+            {{ t("مناسبت امروز", "Today’s observance") }}
+          </h3>
+          <UiScrollArea
+            v-if="todayOccasions.length"
+            class="mt-4 min-h-0 w-full min-w-0 flex-1"
+            :dir="fa ? 'rtl' : 'ltr'"
+            :aria-label="t('مناسبت‌های امروز', 'Today’s observances')"
           >
-            <p class="flex shrink-0 items-center gap-2 text-base font-semibold text-ink">
-              <span
-                v-if="selectedDetails.isToday"
-                class="size-2 rounded-full bg-emerald-400"
-                aria-hidden="true"
-              />
-              {{ selectedDetails.isToday ? t("امروز", "Today") : selectedDetails.weekday }}
-            </p>
-            <p
-              class="mt-3 shrink-0 whitespace-nowrap text-[26px] font-extrabold leading-snug text-ink"
-            >
-              {{ selectedDetails.jalaliLabel }}
-            </p>
-            <p class="mt-2 shrink-0 text-base text-soft">{{ selectedDetails.gregorianLabel }}</p>
-            <p v-if="selectedDetails.hijriLabel" class="mt-1 shrink-0 text-base text-soft">
-              {{ selectedDetails.hijriLabel }}
-            </p>
-            <UiScrollArea
-              v-if="selectedOccasions.length"
-              class="mt-4 min-h-0 w-full min-w-0 flex-1 [mask-image:linear-gradient(to_bottom,black_92%,transparent_100%)]"
-              :dir="fa ? 'rtl' : 'ltr'"
-              :aria-label="t('مناسبت‌های این روز', 'Occasions on this day')"
-            >
-              <ul class="space-y-2.5 pe-2 pb-3 pt-1">
-                <li
-                  v-for="occasion in selectedOccasions"
-                  :key="`${occasion.calendar}-${occasion.id}`"
-                  class="flex items-center gap-2 text-lg text-ink"
-                >
+            <ul class="space-y-5 pe-2 pb-3">
+              <li v-for="occasion in todayOccasions" :key="`${occasion.calendar}-${occasion.id}`">
+                <div class="flex w-full items-center gap-2 text-start">
                   <span
-                    class="size-2 shrink-0 rounded-full"
+                    class="mt-1.5 size-2.5 shrink-0 rounded-full"
                     :style="{ background: accentByCalendar[occasion.calendar] }"
                     aria-hidden="true"
                   />
-                  <span class="block min-w-0 break-words text-start">{{
-                    occasion.title[lang]
-                  }}</span>
-                </li>
-              </ul>
-            </UiScrollArea>
-          </div>
-          <p v-else class="self-center text-sm text-soft">
-            {{ t("در حال بارگذاری…", "Loading…") }}
+                  <span class="min-w-0">
+                    <span class="tnum block text-sm text-soft">
+                      {{
+                        format(
+                          gregorianFieldsToTehranNoon(occasion.gy, occasion.gm, occasion.gd),
+                          primaryKind,
+                          {
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                          },
+                        )
+                      }}
+                    </span>
+                    <span
+                      class="mt-0.5 block truncate text-start text-base font-medium leading-snug text-ink"
+                    >
+                      {{ occasion.title[lang] }}
+                    </span>
+                  </span>
+                </div>
+              </li>
+            </ul>
+          </UiScrollArea>
+          <p v-else class="mt-3 text-sm text-soft">
+            {{ t("برای امروز مناسبتی ثبت نشده است.", "No observances listed for today.") }}
           </p>
-          <svg
-            class="pointer-events-none h-36 w-auto shrink-0 self-end sm:h-48"
-            viewBox="0 0 140 190"
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient id="dayFlowers" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#818cf8" />
-                <stop offset="1" stop-color="#2563eb" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M70 90 L70 188"
-              fill="none"
-              stroke="#14b8a6"
-              stroke-width="6"
-              stroke-linecap="round"
-              opacity="0.9"
-            />
-            <ellipse
-              cx="42"
-              cy="140"
-              rx="28"
-              ry="13"
-              fill="#0f766e"
-              opacity="0.85"
-              transform="rotate(-32 42 140)"
-            />
-            <ellipse
-              cx="98"
-              cy="152"
-              rx="26"
-              ry="12"
-              fill="#0f766e"
-              opacity="0.8"
-              transform="rotate(28 98 152)"
-            />
-            <g fill="url(#dayFlowers)">
-              <ellipse cx="70" cy="30" rx="24" ry="36" />
-              <ellipse cx="70" cy="30" rx="24" ry="36" transform="rotate(72 70 64)" />
-              <ellipse cx="70" cy="30" rx="24" ry="36" transform="rotate(144 70 64)" />
-              <ellipse cx="70" cy="30" rx="24" ry="36" transform="rotate(216 70 64)" />
-              <ellipse cx="70" cy="30" rx="24" ry="36" transform="rotate(288 70 64)" />
-            </g>
-            <circle cx="70" cy="64" r="13" fill="#1e3a8a" stroke="#93c5fd" stroke-width="3" />
-          </svg>
         </div>
 
         <div
@@ -759,9 +679,11 @@ const kindTitle = computed(() =>
             {{ t("مناسبت‌های ماه", "This month’s observances") }}
           </h3>
           <UiScrollArea
+            :key="viewedMonthKey"
             v-if="monthOccasions.length"
             class="mt-4 min-h-0 w-full min-w-0 flex-1"
             :dir="fa ? 'rtl' : 'ltr'"
+            :aria-label="t('مناسبت‌های ماه', 'This month’s observances')"
           >
             <ul class="space-y-5 pe-2">
               <li v-for="occasion in monthOccasions" :key="`${occasion.calendar}-${occasion.id}`">

@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { dateToJalali, jalaliMonthLength } from "../shared/utils/jalali.ts";
 import {
+  hijriFieldsFromGregorian,
   hijriIranianFromJalali,
+  hijriMonthInfo,
   jalaliCalendarGrid42,
   jalaliMonthCells,
+  monthGrid42,
   officialHolidayGregorianKeys,
+  todayInCalendar,
 } from "../shared/utils/persianCalendar.ts";
 
 describe("persianCalendar (@internationalized/date + Asia/Tehran)", () => {
@@ -38,6 +42,31 @@ describe("persianCalendar (@internationalized/date + Asia/Tehran)", () => {
   it("formats the Iranian (estehlal) Hijri date", () => {
     // 1 Farvardin 1405 = 21 Mar 2026 = 1 Shawwal 1447 (estehlal).
     expect(hijriIranianFromJalali({ jy: 1405, jm: 1, jd: 1 })).toBe("۱ شوال ۱۴۴۷ ه‍.ق.");
+  });
+
+  it("keeps Hijri dates past the estehlal dataset via Umm al-Qura fallback", () => {
+    // Inside the dataset the estehlal conversion is used as-is.
+    expect(hijriFieldsFromGregorian(2026, 12, 21)).toEqual({ y: 1448, m: 7, d: 11 });
+    // Past the dataset (1448 AH) fields must not vanish.
+    expect(hijriFieldsFromGregorian(2027, 6, 1)).toEqual({ y: 1448, m: 12, d: 26 });
+    expect(hijriFieldsFromGregorian(2028, 1, 1)).toEqual({ y: 1449, m: 8, d: 4 });
+    expect(hijriFieldsFromGregorian(2040, 1, 1)).toEqual({ y: 1461, m: 12, d: 16 });
+    expect(todayInCalendar("hijri", new Date("2028-01-01T12:00:00Z"))).toEqual({
+      y: 1449,
+      m: 8,
+      d: 4,
+    });
+    // Month info and the Hijri grid stay available past the dataset too.
+    expect(hijriMonthInfo(1449, 1)).toEqual({
+      start: { gy: 2027, gm: 6, gd: 6 },
+      length: 29,
+    });
+    const grid = monthGrid42("hijri", 1449, 1);
+    expect(grid).toHaveLength(42);
+    expect(grid.filter((c) => c.inMonth)).toHaveLength(29);
+    // Far-future Jalali dates still format, marked as Umm al-Qura estimates.
+    expect(hijriIranianFromJalali({ jy: 1408, jm: 1, jd: 1 })).toContain("۱۴۵۰");
+    expect(hijriIranianFromJalali({ jy: 1408, jm: 1, jd: 1 })).toContain("≈");
   });
 });
 
