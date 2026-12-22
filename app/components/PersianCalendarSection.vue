@@ -272,11 +272,38 @@ function isOfficialHoliday(cell: MonthGridCell): boolean {
   return officialHolidayKeys.value.has(`${cell.gy}-${cell.gm}-${cell.gd}`);
 }
 
-const todayOccasions = computed(() => {
-  if (!now.value) return [];
-  const t = tehranDateTime(now.value);
-  return occasionsOnGregorian(t.year, t.month, t.day);
+/** Occasions of the selected day (today by default, any clicked day after). */
+const selectedOccasions = computed(() =>
+  selectedGregorian.value
+    ? occasionsOnGregorian(
+        selectedGregorian.value.gy,
+        selectedGregorian.value.gm,
+        selectedGregorian.value.gd,
+      )
+    : [],
+);
+
+const selectedIsToday = computed(() => {
+  const g = selectedGregorian.value;
+  const t = now.value ? tehranDateTime(now.value) : null;
+  return Boolean(g && t && g.gy === t.year && g.gm === t.month && g.gd === t.day);
 });
+
+const selectedDayLabel = computed(() => {
+  const g = selectedGregorian.value;
+  if (!g) return "";
+  return format(gregorianFieldsToTehranNoon(g.gy, g.gm, g.gd), primaryKind.value, {
+    day: "numeric",
+    month: fa.value ? "long" : "short",
+    year: "numeric",
+  });
+});
+
+const selectedOccasionsTitle = computed(() =>
+  selectedIsToday.value || !selectedDayLabel.value
+    ? t("مناسبت امروز", "Today’s observance")
+    : `${t("مناسبت‌های", "Observances for")} ${selectedDayLabel.value}`,
+);
 
 const accentByCalendar: Record<string, string> = {
   jalali: "var(--color-jalali)",
@@ -619,23 +646,26 @@ const kindTitle = computed(() =>
         </div>
       </div>
 
-      <!-- Sidebar: today + month occasions -->
+      <!-- Sidebar: selected day + month occasions -->
       <aside class="flex min-w-0 flex-col gap-4">
         <div
           class="flex h-[340px] flex-col overflow-hidden rounded-[20px] border border-line bg-surface p-6"
         >
           <h3 class="flex shrink-0 items-center gap-2 font-bold text-ink">
             <Icon name="lucide:sun" class="size-4 text-amber-300" aria-hidden="true" />
-            {{ t("مناسبت امروز", "Today’s observance") }}
+            {{ selectedOccasionsTitle }}
           </h3>
           <UiScrollArea
-            v-if="todayOccasions.length"
+            v-if="selectedOccasions.length"
             class="mt-4 min-h-0 w-full min-w-0 flex-1"
             :dir="fa ? 'rtl' : 'ltr'"
-            :aria-label="t('مناسبت‌های امروز', 'Today’s observances')"
+            :aria-label="selectedOccasionsTitle"
           >
             <ul class="space-y-5 pe-2 pb-3">
-              <li v-for="occasion in todayOccasions" :key="`${occasion.calendar}-${occasion.id}`">
+              <li
+                v-for="occasion in selectedOccasions"
+                :key="`${occasion.calendar}-${occasion.id}`"
+              >
                 <div class="flex w-full items-center gap-2 text-start">
                   <span
                     class="mt-1.5 size-2.5 shrink-0 rounded-full"
@@ -667,7 +697,11 @@ const kindTitle = computed(() =>
             </ul>
           </UiScrollArea>
           <p v-else class="mt-3 text-sm text-soft">
-            {{ t("برای امروز مناسبتی ثبت نشده است.", "No observances listed for today.") }}
+            {{
+              selectedIsToday
+                ? t("برای امروز مناسبتی ثبت نشده است.", "No observances listed for today.")
+                : t("برای این روز مناسبتی ثبت نشده است.", "No observances listed for this day.")
+            }}
           </p>
         </div>
 
