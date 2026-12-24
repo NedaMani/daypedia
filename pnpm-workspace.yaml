@@ -1,4 +1,4 @@
 allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:
-  - persian-holidays@2.1.0
+  - persian-holidays@2.5.0
