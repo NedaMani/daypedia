@@ -68,6 +68,7 @@ function changeView(explorerMode: boolean) {
         </ClientOnly>
       </section>
       <PersianCalendarSection />
+      <HolidayProjectSection />
     </main>
     <LayoutAppFooter />
     <HolidayDrawer v-if="selected" :event="selected" @close="selected = undefined" />
