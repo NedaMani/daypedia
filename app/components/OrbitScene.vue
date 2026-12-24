@@ -5,7 +5,7 @@ import { calendars, type Observance, type Calendar } from "#shared/types/holiday
 const props = defineProps<{ events: Observance[] }>();
 defineEmits<{ select: [event: Observance] }>();
 const { lang, other, dir, options } = useLocale();
-const { calName, sourceName, format } = useHolidayFormat();
+const { calName, categoryName, format } = useHolidayFormat();
 const paused = ref(false);
 const loaded = ref(false);
 const reduced = ref(false);
@@ -138,8 +138,8 @@ onBeforeUnmount(() => {
           @pointerleave="hide"
         >
           <div class="flex items-center justify-between gap-[0.6rem]">
-            <small class="flex items-center gap-[0.6rem] text-(--accent)">{{
-              active.event.sources.map(sourceName).join(" / ")
+            <small class="flex min-w-0 flex-wrap items-center gap-[0.6rem] text-(--accent)">{{
+              active.event.raw.categories.map(categoryName).join(" / ")
             }}</small>
             <button
               class="flex items-center gap-[0.6rem]"

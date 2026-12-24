@@ -2,7 +2,7 @@
 import type { Observance } from "#shared/types/holiday";
 defineProps<{ event: Observance }>();
 const { lang, other, fa } = useLocale();
-const { calName, sourceName, format } = useHolidayFormat();
+const { calName, categoryName, format } = useHolidayFormat();
 </script>
 
 <template>
@@ -23,7 +23,8 @@ const { calName, sourceName, format } = useHolidayFormat();
       event.raw.title[other]
     }}</span>
     <small class="mt-auto pt-3.5 text-[#b6c4d8]"
-      >{{ calName(event.calendar) }} · {{ event.sources.map(sourceName).join(" / ") }}</small
+      >{{ calName(event.calendar) }} ·
+      {{ event.raw.categories.map(categoryName).join(" / ") }}</small
     >
   </button>
 </template>

@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import * as m from "#shared/paraglide/messages.js";
+import type { CategoryType } from "persian-holidays";
+import { calendars, type Calendar, type Observance } from "#shared/types/holiday";
 import {
-  calendars,
-  sources,
-  type Calendar,
-  type Observance,
-  type Source,
-} from "#shared/types/holiday";
+  CATEGORIES,
+  categoryLabel,
+  categoryMatchesQuery,
+  generalCategories,
+  organizationCategories,
+} from "#shared/utils/holidayCategories";
+import { createHolidaySearchIndex, filterHolidaySearch } from "#shared/utils/holidaySearch";
 import { monthDay, shiftDay } from "#shared/utils/occurrences";
 
 const props = defineProps<{
@@ -17,13 +20,18 @@ const props = defineProps<{
   error?: Error | null;
 }>();
 defineEmits<{ select: [event: Observance]; surprise: []; retry: [] }>();
-const { fa, options } = useLocale();
-const { calName, sourceName, number, format } = useHolidayFormat();
+const { fa, lang, options } = useLocale();
+const { calName, number, format } = useHolidayFormat();
 const search = ref("");
 const calendar = ref<Calendar | "">("");
-const source = ref<Source | "">("");
 const month = ref(0);
 const limit = ref(12);
+const selectedCategories = ref<CategoryType[]>([]);
+const categoryPanelOpen = ref(false);
+const categoryQuery = ref("");
+const showAllOrganizations = ref(false);
+const ORGANIZATION_PREVIEW = 8;
+const categoryOrder = new Map(CATEGORIES.map((category, index) => [category, index]));
 // Keep an active month filter stable while translating its label.
 const defaultCalendar = computed(() => (fa.value ? "jalali" : "gregorian"));
 const basis = computed<Calendar>(
@@ -40,37 +48,76 @@ const months = computed(() => {
   }
   return result;
 });
-const normalize = (s: string) =>
-  s
-    .toLowerCase()
-    .replaceAll("ي", "ی")
-    .replaceAll("ك", "ک")
-    .replace(/[\s\u200c'’-]/g, "")
-    .replace(/[\u064b-\u065f]/g, "");
-const filtered = computed(() => {
-  const q = normalize(search.value);
-  return props.events.filter(
-    ({ raw, sources, calendar: cal, date }) =>
+const candidates = computed(() =>
+  props.events.filter(
+    ({ calendar: cal, date }) =>
       (!calendar.value || cal === calendar.value) &&
-      (!source.value || sources.includes(source.value)) &&
-      (!month.value || monthDay(date, basis.value)[0] === month.value) &&
-      (!q ||
-        normalize(
-          [raw.title.en, raw.title.fa, ...sources, ...sources.map(sourceName)].join(" "),
-        ).includes(q)),
-  );
+      (!month.value || monthDay(date, basis.value)[0] === month.value),
+  ),
+);
+const searchIndex = computed(() => createHolidaySearchIndex(candidates.value));
+const filtered = computed(() =>
+  filterHolidaySearch(searchIndex.value, {
+    query: search.value,
+    categories: selectedCategories.value,
+    locale: lang.value,
+  }),
+);
+const categoryCounts = computed(() => {
+  const counts = new Map<CategoryType, number>();
+  for (const { raw } of props.events) {
+    for (const category of new Set(raw.categories)) {
+      counts.set(category, (counts.get(category) ?? 0) + 1);
+    }
+  }
+  return counts;
 });
+const sortedOrganizations = computed(() =>
+  [...organizationCategories].sort(
+    (a, b) =>
+      (categoryCounts.value.get(b) ?? 0) - (categoryCounts.value.get(a) ?? 0) ||
+      (categoryOrder.get(a) ?? 0) - (categoryOrder.get(b) ?? 0),
+  ),
+);
+const matchedCategories = computed(() => {
+  if (!categoryQuery.value.trim()) return null;
+  return {
+    general: generalCategories.filter((category) =>
+      categoryMatchesQuery(category, categoryQuery.value),
+    ),
+    organization: sortedOrganizations.value.filter((category) =>
+      categoryMatchesQuery(category, categoryQuery.value),
+    ),
+  };
+});
+const visibleGeneral = computed(() => matchedCategories.value?.general ?? generalCategories);
+const visibleOrganizations = computed(() => {
+  if (matchedCategories.value) return matchedCategories.value.organization;
+  return showAllOrganizations.value
+    ? sortedOrganizations.value
+    : sortedOrganizations.value.slice(0, ORGANIZATION_PREVIEW);
+});
+function toggleCategory(category: CategoryType) {
+  selectedCategories.value = selectedCategories.value.includes(category)
+    ? selectedCategories.value.filter((item) => item !== category)
+    : [...selectedCategories.value, category];
+}
 watch(calendar, () => {
   month.value = 0;
 });
-watch([calendar, source, search, month], () => {
+watch([calendar, search, month, selectedCategories], () => {
   limit.value = 12;
 });
+const hasFilters = computed(
+  () => !!(calendar.value || month.value || search.value || selectedCategories.value.length),
+);
 function reset() {
   search.value = "";
   calendar.value = "";
   month.value = 0;
-  source.value = "";
+  selectedCategories.value = [];
+  categoryQuery.value = "";
+  showAllOrganizations.value = false;
 }
 </script>
 
@@ -94,7 +141,7 @@ function reset() {
       </button>
     </div>
     <div
-      class="mt-6 mb-[18px] grid grid-cols-[2fr_1fr_1.1fr_1fr] gap-3 max-[980px]:grid-cols-3 max-[750px]:gap-[7px]"
+      class="mt-6 mb-[18px] grid grid-cols-[2fr_1fr_1fr_1.1fr] gap-3 max-[980px]:grid-cols-3 max-[750px]:gap-[7px] max-[620px]:grid-cols-2"
     >
       <label
         class="relative flex min-w-0 items-center gap-[0.6rem] rounded-[13px] border border-line bg-surface text-[#9cacc1] focus-within:border-mint max-[980px]:col-span-full [&_.iconify]:pointer-events-none [&_.iconify]:absolute [&_.iconify]:start-3.5 [&_.iconify]:text-lg"
@@ -103,6 +150,7 @@ function reset() {
         <input
           v-model="search"
           type="search"
+          autocomplete="off"
           class="h-[52px] w-full appearance-none bg-transparent ps-[42px] pe-3.5 text-[15px] text-ellipsis text-[#ecf1f8] outline-none"
           :aria-label="m.search({}, options)"
           :placeholder="m.search_placeholder({}, options)"
@@ -125,20 +173,6 @@ function reset() {
       <label
         class="relative flex min-w-0 items-center gap-[0.6rem] rounded-[13px] border border-line bg-surface text-[#9cacc1] focus-within:border-mint [&_.iconify]:pointer-events-none [&_.iconify]:absolute [&_.iconify]:start-3.5 [&_.iconify]:text-lg [&_.iconify:last-child]:start-auto [&_.iconify:last-child]:end-[13px] [&_.iconify:last-child]:text-base max-[750px]:[&_.iconify:first-child]:hidden max-[750px]:[&_.iconify:last-child]:end-1.5"
       >
-        <Icon name="lucide:landmark" />
-        <select
-          v-model="source"
-          class="h-[52px] w-full appearance-none bg-transparent px-[42px] text-[15px] text-ellipsis text-[#ecf1f8] outline-none max-[750px]:h-11 max-[750px]:ps-[9px] max-[750px]:pe-[23px] max-[750px]:text-[13px] [&_option]:bg-surface"
-          :aria-label="m.source({}, options)"
-        >
-          <option value="">{{ m.all_sources({}, options) }}</option>
-          <option v-for="s in sources" :key="s" :value="s">{{ sourceName(s) }}</option>
-        </select>
-        <Icon name="lucide:chevron-down" />
-      </label>
-      <label
-        class="relative flex min-w-0 items-center gap-[0.6rem] rounded-[13px] border border-line bg-surface text-[#9cacc1] focus-within:border-mint [&_.iconify]:pointer-events-none [&_.iconify]:absolute [&_.iconify]:start-3.5 [&_.iconify]:text-lg [&_.iconify:last-child]:start-auto [&_.iconify:last-child]:end-[13px] [&_.iconify:last-child]:text-base max-[750px]:[&_.iconify:first-child]:hidden max-[750px]:[&_.iconify:last-child]:end-1.5"
-      >
         <Icon name="lucide:calendar-range" />
         <select
           v-model="month"
@@ -150,16 +184,150 @@ function reset() {
         </select>
         <Icon name="lucide:chevron-down" />
       </label>
+      <button
+        type="button"
+        class="relative flex min-h-[52px] min-w-0 items-center gap-[0.6rem] rounded-[13px] border border-line bg-surface px-[13px] text-start text-[15px] text-[#ecf1f8] hover:border-mint hover:text-[#ecf1f8] max-[750px]:min-h-11 max-[750px]:px-2.5 max-[750px]:text-[13px] max-[620px]:col-span-2"
+        :class="selectedCategories.length ? 'border-mint/50' : ''"
+        :aria-expanded="categoryPanelOpen"
+        aria-controls="category-filter-panel"
+        @click="categoryPanelOpen = !categoryPanelOpen"
+      >
+        <Icon name="lucide:tags" class="text-[#9cacc1]" />
+        <span class="flex min-w-0 flex-1 items-center gap-2">
+          <span class="truncate">{{ m.categories({}, options) }}</span>
+          <span
+            v-if="selectedCategories.length"
+            class="inline-flex min-w-5 items-center justify-center rounded-full bg-mint/15 px-1.5 text-xs text-mint"
+            >{{ number(selectedCategories.length) }}</span
+          >
+        </span>
+        <Icon
+          name="lucide:chevron-down"
+          class="text-[#9cacc1]"
+          :class="categoryPanelOpen ? 'rotate-180' : ''"
+        />
+      </button>
+    </div>
+    <div
+      v-if="categoryPanelOpen"
+      id="category-filter-panel"
+      class="mb-4 rounded-[16px] border border-line bg-surface/95 p-4 max-[750px]:p-3"
+      @keydown.esc="categoryPanelOpen = false"
+    >
+      <label
+        class="relative flex min-w-0 items-center gap-[0.6rem] rounded-xl border border-line bg-[#0b111d] text-[#9cacc1] focus-within:border-mint [&_.iconify]:pointer-events-none [&_.iconify]:absolute [&_.iconify]:start-3 [&_.iconify]:text-base"
+      >
+        <Icon name="lucide:search" />
+        <input
+          v-model="categoryQuery"
+          type="search"
+          autocomplete="off"
+          class="h-11 w-full appearance-none bg-transparent ps-[38px] pe-3 text-sm text-ellipsis text-[#ecf1f8] outline-none"
+          :aria-label="m.search_categories({}, options)"
+          :placeholder="m.search_categories({}, options)"
+        />
+      </label>
+      <div v-if="visibleGeneral.length || visibleOrganizations.length" class="mt-4 grid gap-4">
+        <section v-if="visibleGeneral.length" aria-labelledby="general-categories-title">
+          <h3 id="general-categories-title" class="mb-2 text-xs font-[620] text-soft">
+            {{ m.general_categories({}, options) }}
+          </h3>
+          <div class="flex flex-wrap gap-2" role="group" aria-labelledby="general-categories-title">
+            <button
+              v-for="category in visibleGeneral"
+              :key="category"
+              type="button"
+              class="flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-[13px]"
+              :class="
+                selectedCategories.includes(category)
+                  ? 'border-mint/60 bg-mint/15 text-mint'
+                  : 'border-line bg-[#0e1624] text-[#c6d2e4] hover:border-mint/40'
+              "
+              :aria-pressed="selectedCategories.includes(category)"
+              @click="toggleCategory(category)"
+            >
+              <Icon
+                v-if="selectedCategories.includes(category)"
+                name="lucide:check"
+                class="text-sm"
+              />
+              {{ categoryLabel(category, lang) }}
+            </button>
+          </div>
+        </section>
+        <section v-if="visibleOrganizations.length" aria-labelledby="organization-categories-title">
+          <h3 id="organization-categories-title" class="mb-2 text-xs font-[620] text-soft">
+            {{ m.organization_categories({}, options) }}
+          </h3>
+          <div
+            class="flex flex-wrap gap-2"
+            role="group"
+            aria-labelledby="organization-categories-title"
+          >
+            <button
+              v-for="category in visibleOrganizations"
+              :key="category"
+              type="button"
+              class="flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-start text-[13px]"
+              :class="
+                selectedCategories.includes(category)
+                  ? 'border-mint/60 bg-mint/15 text-mint'
+                  : 'border-line bg-[#0e1624] text-[#c6d2e4] hover:border-mint/40'
+              "
+              :aria-pressed="selectedCategories.includes(category)"
+              @click="toggleCategory(category)"
+            >
+              <Icon
+                v-if="selectedCategories.includes(category)"
+                name="lucide:check"
+                class="text-sm"
+              />
+              {{ categoryLabel(category, lang) }}
+            </button>
+          </div>
+          <button
+            v-if="!categoryQuery.trim() && organizationCategories.length > ORGANIZATION_PREVIEW"
+            type="button"
+            class="mt-2 text-xs font-medium text-mint"
+            @click="showAllOrganizations = !showAllOrganizations"
+          >
+            {{
+              showAllOrganizations
+                ? m.show_fewer_organizations({}, options)
+                : m.show_all_organizations(
+                    { count: number(organizationCategories.length) },
+                    options,
+                  )
+            }}
+          </button>
+        </section>
+      </div>
+      <p v-else class="mt-4 text-sm text-soft" role="status">
+        {{ m.no_categories_found({}, options) }}
+      </p>
+    </div>
+    <div v-if="selectedCategories.length" class="mb-4 flex flex-wrap items-center gap-2">
+      <span
+        v-for="category in selectedCategories"
+        :key="category"
+        class="flex items-center gap-1.5 rounded-full border border-mint/40 bg-mint/10 py-1 ps-3 pe-1.5 text-xs text-mint"
+      >
+        {{ categoryLabel(category, lang) }}
+        <button
+          type="button"
+          class="grid size-6 place-items-center rounded-full hover:bg-mint/15"
+          :aria-label="m.remove_category({ category: categoryLabel(category, lang) }, options)"
+          @click="toggleCategory(category)"
+        >
+          <Icon name="lucide:x" class="text-xs" />
+        </button>
+      </span>
     </div>
     <div v-if="!loading && !error" class="mb-4 flex justify-between text-sm text-soft">
       <span aria-live="polite">{{
         m.observance_count({ count: number(filtered.length) }, options)
       }}</span>
-      <button
-        v-if="calendar || source || month || search"
-        class="flex items-center gap-[0.6rem] text-mint"
-        @click="reset"
-      >
+      <button v-if="hasFilters" class="flex items-center gap-[0.6rem] text-mint" @click="reset">
         <Icon name="lucide:x" /> {{ m.clear_filters({}, options) }}
       </button>
     </div>

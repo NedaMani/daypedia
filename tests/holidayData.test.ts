@@ -68,7 +68,7 @@ describe("holidayData utility", () => {
     vi.restoreAllMocks();
   });
 
-  it("uses the pinned jsDelivr 2.1.0 base URL by default and fetches all three calendars", async () => {
+  it("uses the pinned jsDelivr 2.5.0 base URL by default and fetches all three calendars", async () => {
     const fetchMock = mockFetchOk();
     vi.stubGlobal("fetch", fetchMock);
 
@@ -143,5 +143,30 @@ describe("holidayData utility", () => {
     );
 
     await expect(fetchHolidays()).rejects.toThrow(/Invalid holiday dataset/);
+  });
+
+  it("rejects events whose categories are outside the package taxonomy", async () => {
+    const fetchMock = mockFetchOk();
+    fetchMock.mockImplementation(async (input: string | URL | Request) => {
+      const url = String(input);
+      const calendar = url.endsWith(HOLIDAY_FILES.jalali)
+        ? "jalali"
+        : url.endsWith(HOLIDAY_FILES.hijri)
+          ? "hijri"
+          : "gregorian";
+      const data =
+        calendar === "jalali"
+          ? [{ ...sampleHoliday("jalali-1", "Nowruz"), categories: ["unknown_category"] }]
+          : sampleDataset[calendar];
+      return new Response(JSON.stringify(data), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(fetchHolidays({ baseUrl: "https://example.test/categories" })).rejects.toThrow(
+      /Invalid holiday dataset/,
+    );
   });
 });

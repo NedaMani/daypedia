@@ -1,24 +1,14 @@
+import type { CategoryType } from "persian-holidays";
+
 export const calendars = ["jalali", "hijri", "gregorian"] as const;
 export type Calendar = (typeof calendars)[number];
-export const sources = [
-  "UN",
-  "WHO",
-  "UNESCO",
-  "FAO",
-  "ILO",
-  "UNEP",
-  "ICAO",
-  "UNFPA",
-  "cultural",
-] as const;
-export type Source = (typeof sources)[number];
 export type Localized = { fa: string; en: string };
 
 export interface Holiday {
   id: string;
   title: Localized;
   description?: Localized;
-  categories: string[];
+  categories: CategoryType[];
   isHolidayInIran: boolean;
   type: "fixed" | "relative";
   day?: number;
@@ -37,7 +27,6 @@ export interface Holiday {
 export interface Observance {
   raw: Holiday;
   calendar: Calendar;
-  sources: Source[];
   date: Date;
   end: Date;
   description?: Localized;

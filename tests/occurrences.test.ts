@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendars, sources, type Holiday } from "../shared/types/holiday";
+import { calendars, type Holiday } from "../shared/types/holiday";
 import { occurrenceFinder, monthDay, shiftDay } from "../shared/utils/occurrences";
 import { metadata } from "../app/utils/holidaySources";
 import { dateToHijri } from "../shared/utils/hijri";
@@ -194,7 +194,6 @@ describe("calendar occurrences", () => {
   });
 
   it("resolves every fixture event to its current or next occurrence", () => {
-    const labels = new Set<string>();
     for (const cal of calendars) {
       const entries = records[cal];
       const find = occurrenceFinder(start, cal, entries);
@@ -204,12 +203,9 @@ describe("calendar occurrences", () => {
         expect(result.end >= start, raw.id).toBe(true);
         if (raw.type === "fixed")
           expect(monthDay(result.date, cal), raw.id).toEqual([raw.month, raw.day]);
-        const info = metadata(raw);
-        expect(Object.keys(info).sort()).toEqual(["description", "sources"]);
-        for (const source of info.sources) labels.add(source);
+        expect(metadata(raw)).toHaveProperty("description");
       }
     }
-    expect(labels).toEqual(new Set(sources));
   });
 
   it("keeps ongoing observances and rolls over finished ones", () => {

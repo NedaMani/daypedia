@@ -1,9 +1,12 @@
+import { CATEGORIES } from "persian-holidays";
 import type { Calendar, Holiday } from "#shared/types/holiday";
 
 // Single source of truth for the remote persian-holidays dataset.
 // Bump the @<version> tag here (or set NUXT_PUBLIC_HOLIDAYS_BASE_URL) to update data.
 export const HOLIDAYS_BASE_URL =
-  "https://cdn.jsdelivr.net/gh/karfekr/persian-holidays@2.1.0/src/data";
+  "https://cdn.jsdelivr.net/gh/karfekr/persian-holidays@2.5.0/src/data";
+
+const CATEGORY_SET = new Set<string>(CATEGORIES);
 
 export const HOLIDAY_FILES: Record<Calendar, string> = {
   jalali: "jalali.json",
@@ -58,6 +61,9 @@ function isHolidayEntry(value: unknown): value is Holiday {
     typeof title.fa === "string" &&
     typeof title.en === "string" &&
     Array.isArray(entry.categories) &&
+    entry.categories.every(
+      (category) => typeof category === "string" && CATEGORY_SET.has(category),
+    ) &&
     typeof entry.isHolidayInIran === "boolean"
   );
 }

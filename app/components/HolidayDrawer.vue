@@ -5,7 +5,7 @@ import { dateToHijri } from "#shared/utils/hijri";
 const props = defineProps<{ event: Observance }>();
 defineEmits<{ close: [] }>();
 const { lang, other, dir, options } = useLocale();
-const { calName, sourceName, format } = useHolidayFormat();
+const { calName, categoryName, format } = useHolidayFormat();
 const dialog = useTemplateRef("dialog");
 const dev = ref(false);
 const status = ref("");
@@ -38,9 +38,9 @@ onBeforeUnmount(() => dialog.value?.close());
     <UiScrollArea class="max-h-[90dvh]" :dir="dir">
       <div class="p-7 max-[750px]:p-5">
         <div class="flex items-center justify-between gap-[0.6rem]">
-          <span class="flex items-center gap-[0.6rem] text-(--accent)"
+          <span class="flex min-w-0 flex-wrap items-center gap-[0.6rem] text-(--accent)"
             ><Icon :name="calendarIcons[event.calendar]" />{{
-              event.sources.map(sourceName).join(" / ")
+              event.raw.categories.map(categoryName).join(" / ")
             }}</span
           >
           <button
