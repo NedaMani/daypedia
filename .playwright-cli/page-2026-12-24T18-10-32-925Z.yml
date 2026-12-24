@@ -1,0 +1,107 @@
+- generic [active] [ref=f1e1]:
+  - generic [ref=f1e4]:
+    - banner [ref=f1e5]:
+      - generic [ref=f1e6]:
+        - button "دی‌پدیا" [ref=f1e7] [cursor=pointer]: Daypedia
+        - navigation "نمای تقویم" [ref=f1e8]:
+          - button "رصدخانه" [pressed] [ref=f1e9] [cursor=pointer]
+          - button "کاوشگر" [ref=f1e11] [cursor=pointer]
+        - generic [ref=f1e13]:
+          - link "GitHub" [ref=f1e14] [cursor=pointer]:
+            - /url: https://github.com/karfekr/persian-holidays
+          - group "زبان" [ref=f1e16]:
+            - button "EN" [ref=f1e17] [cursor=pointer]
+            - button "فا" [pressed] [ref=f1e18] [cursor=pointer]
+    - main [ref=f1e19]:
+      - generic [ref=f1e21]:
+        - generic [ref=f1e22]: اطلس مناسبت‌ها به فارسی
+        - heading "تقویم مناسبات" [level=1] [ref=f1e24]
+        - paragraph [ref=f1e25]: مناسبت‌ها و تعطیلات تقویم‌های شمسی، قمری و میلادی را در یک آسمان تعاملی کشف کنید.
+        - generic [ref=f1e26]:
+          - button "کاوش مناسبت‌ها" [ref=f1e27] [cursor=pointer]
+          - button "غافلگیرم کن" [disabled] [ref=f1e29]
+      - region "تقویم هجری شمسی" [ref=f1e31]:
+        - generic [ref=f1e32]:
+          - generic [ref=f1e36]:
+            - heading "تقویم هجری شمسی" [level=2] [ref=f1e37]
+            - paragraph [ref=f1e38]: همیشه در کنار شما
+          - button [ref=f1e40] [cursor=pointer]
+          - generic [ref=f1e43]:
+            - button "ماه قبل" [ref=f1e44] [cursor=pointer]
+            - button "ماه بعد" [ref=f1e46] [cursor=pointer]
+            - button "امروز" [ref=f1e48] [cursor=pointer]
+        - generic [ref=f1e50]:
+          - generic [ref=f1e51]:
+            - generic [aria-hidden] [ref=f1e52]:
+              - generic [ref=f1e53]: بهار
+              - generic [ref=f1e54]: تابستان
+              - generic [ref=f1e55]: پاییز
+              - generic [ref=f1e56]: زمستان
+            - row "شنبه یکشنبه دوشنبه سه‌شنبه چهارشنبه پنجشنبه جمعه" [ref=f1e57]:
+              - generic [ref=f1e59]: شنبه
+              - generic [ref=f1e60]: یکشنبه
+              - generic [ref=f1e61]: دوشنبه
+              - generic [ref=f1e62]: سه‌شنبه
+              - generic [ref=f1e63]: چهارشنبه
+              - generic [ref=f1e64]: پنجشنبه
+              - generic [ref=f1e65]: جمعه
+            - paragraph [ref=f1e66]: دادهٔ قمری استهلالی برای این سال موجود نیست.
+            - generic [ref=f1e67]:
+              - generic [ref=f1e68]: امروز
+              - generic [ref=f1e70]: تعطیلات رسمی
+              - generic [ref=f1e72]: مناسبت‌ها
+              - button "تنظیمات نمایش" [ref=f1e74] [cursor=pointer]
+          - complementary [ref=f1e77]:
+            - generic [ref=f1e78]:
+              - heading "مناسبت امروز" [level=3] [ref=f1e79]
+              - paragraph [ref=f1e81]: برای این روز مناسبتی ثبت نشده است.
+            - generic [ref=f1e82]:
+              - heading "مناسبت‌های ماه" [level=3] [ref=f1e83]
+              - paragraph [ref=f1e85]: مناسبت رسمی ثبت‌شده‌ای در این ماه نیست.
+              - link "مشاهده همه مناسبت‌ها" [ref=f1e86] [cursor=pointer]:
+                - /url: /explorer
+      - region "persian-holidays" [ref=f1e88]:
+        - generic [ref=f1e89]:
+          - heading "persian-holidays" [level=2] [ref=f1e90]
+          - paragraph [ref=f1e93]: دی‌پدیا برای نمایش تعطیلات و مناسبت‌ها از این کتابخانهٔ متن‌باز جاوااسکریپت استفاده می‌کند.
+          - list [ref=f1e94]:
+            - listitem [ref=f1e95]: هجری شمسی
+            - listitem [ref=f1e97]: هجری قمری
+            - listitem [ref=f1e99]: میلادی
+          - paragraph [ref=f1e101]: مناسبت‌ها را بر اساس روز، ماه، سال یا دسته‌بندی جست‌وجو کنید. هر مناسبت عنوان فارسی و انگلیسی دارد و وضعیت تعطیلی رسمی آن در ایران مشخص است.
+          - generic [ref=f1e102]:
+            - link "مشاهده در گیت‌هاب" [ref=f1e103] [cursor=pointer]:
+              - /url: https://github.com/karfekr/persian-holidays
+            - link "بسته در npm" [ref=f1e105] [cursor=pointer]:
+              - /url: https://www.npmjs.com/package/persian-holidays
+        - generic [ref=f1e107]:
+          - heading "جست‌وجوی نوروز" [level=3] [ref=f1e108]
+          - generic [ref=f1e110]:
+            - code [ref=f1e112]: npm install persian-holidays
+            - code [ref=f1e114]:
+              - text: "import { getEvents }"
+              - generic [ref=f1e115]: from "persian-holidays";
+              - text: const nowruz =
+              - generic [ref=f1e116]: getEvents("jalali", 1, 1);
+          - paragraph [ref=f1e117]:
+            - text: تاریخ‌های ثابت به آداپتور نیاز ندارند. برای محاسبهٔ تاریخ مناسبت‌های متغیر مثل چهارشنبه‌سوری، آداپتور تقویم را با کتابخانه‌ای مثل این تنظیم کنید
+            - link "@internationalized/date" [ref=f1e118] [cursor=pointer]:
+              - /url: https://www.npmjs.com/package/@internationalized/date
+    - contentinfo [ref=f1e119]:
+      - generic [ref=f1e120]:
+        - generic [ref=f1e121]:
+          - paragraph [ref=f1e122]: ساخته شده با ❤️
+          - generic [ref=f1e123]: بافت‌های زمین از
+        - generic [ref=f1e124]:
+          - link "persian-holidays" [ref=f1e125] [cursor=pointer]:
+            - /url: https://github.com/karfekr/persian-holidays
+          - link "/data" [ref=f1e127] [cursor=pointer]:
+            - /url: https://github.com/karfekr/persian-holidays/tree/main/data
+  - group "Problems" [ref=f1e130]:
+    - button [ref=f1e132] [cursor=pointer]
+    - button "1 warning" [ref=f1e133] [cursor=pointer]:
+      - generic: "1"
+      - generic [ref=f1e135]: warning
+    - button [ref=f1e136] [cursor=pointer]
+    - generic: All clear
+  - status [ref=f1e138]

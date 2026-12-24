@@ -1,0 +1,58 @@
+- generic [active] [ref=f3e1]:
+  - generic [ref=f3e4]:
+    - banner [ref=f3e5]:
+      - generic [ref=f3e6]:
+        - button "دی‌پدیا" [ref=f3e7] [cursor=pointer]: Daypedia
+        - navigation "نمای تقویم" [ref=f3e8]:
+          - button "رصدخانه" [ref=f3e9] [cursor=pointer]
+          - button "کاوشگر" [pressed] [ref=f3e11] [cursor=pointer]
+        - generic [ref=f3e13]:
+          - link "GitHub" [ref=f3e14] [cursor=pointer]:
+            - /url: https://github.com/karfekr/persian-holidays
+          - group "زبان" [ref=f3e16]:
+            - button "EN" [ref=f3e17] [cursor=pointer]
+            - button "فا" [pressed] [ref=f3e18] [cursor=pointer]
+    - main [ref=f3e19]:
+      - generic [ref=f3e20]:
+        - generic [ref=f3e21]:
+          - heading "کاوش در مناسبت‌ها" [level=2] [ref=f3e22]
+          - button "غافلگیرم کن" [disabled] [ref=f3e24]
+        - generic [ref=f3e26]:
+          - searchbox "جست‌وجو" [ref=f3e28]
+          - combobox "تقویم" [ref=f3e30] [cursor=pointer]:
+            - option "همه تقویم‌ها" [selected]
+            - option "هجری شمسی"
+            - option "هجری قمری"
+            - option "میلادی"
+          - combobox "منبع" [ref=f3e32] [cursor=pointer]:
+            - option "همه منابع" [selected]
+            - option "سازمان ملل"
+            - option "سازمان جهانی بهداشت"
+            - option "یونسکو"
+            - option "فائو"
+            - option "سازمان بین‌المللی کار"
+            - option "برنامه محیط زیست سازمان ملل"
+            - option "ایکائو"
+            - option "صندوق جمعیت سازمان ملل"
+            - option "فرهنگی و تاریخی"
+          - combobox "ماه · هجری شمسی" [ref=f3e34] [cursor=pointer]:
+            - option "همه ماه‌ها" [selected]
+        - generic [ref=f3e35]: ۰ مناسبت
+    - contentinfo [ref=f3e37]:
+      - generic [ref=f3e38]:
+        - generic [ref=f3e39]:
+          - paragraph [ref=f3e40]: ساخته شده با ❤️
+          - generic [ref=f3e41]: بافت‌های زمین از
+        - generic [ref=f3e42]:
+          - link "persian-holidays" [ref=f3e43] [cursor=pointer]:
+            - /url: https://github.com/karfekr/persian-holidays
+          - link "/data" [ref=f3e45] [cursor=pointer]:
+            - /url: https://github.com/karfekr/persian-holidays/tree/main/data
+  - group "Problems" [ref=f3e48]:
+    - button [ref=f3e50] [cursor=pointer]
+    - button "1 warning" [ref=f3e52] [cursor=pointer]:
+      - generic: "1"
+      - generic [ref=f3e54]: warning
+    - button [ref=f3e55] [cursor=pointer]
+    - generic: All clear
+  - status [ref=f3e57]
