@@ -45,6 +45,7 @@
 @layer base {
   html {
     color-scheme: dark;
+    scrollbar-gutter: stable;
     scroll-behavior: smooth;
     background-color: var(--color-bg);
     color: var(--color-ink);
