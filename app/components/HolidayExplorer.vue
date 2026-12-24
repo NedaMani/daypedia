@@ -11,6 +11,13 @@ import {
 } from "#shared/utils/holidayCategories";
 import { createHolidaySearchIndex, filterHolidaySearch } from "#shared/utils/holidaySearch";
 import { monthDay, shiftDay } from "#shared/utils/occurrences";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const props = defineProps<{
   events: Observance[];
@@ -20,12 +27,32 @@ const props = defineProps<{
   error?: Error | null;
 }>();
 defineEmits<{ select: [event: Observance]; surprise: []; retry: [] }>();
-const { fa, lang, options } = useLocale();
+const { dir, fa, lang, options } = useLocale();
 const { calName, number, format } = useHolidayFormat();
 const search = ref("");
 const calendar = ref<Calendar | "">("");
 const month = ref(0);
 const limit = ref(12);
+const calendarModel = computed({
+  get: () => calendar.value || "all",
+  set: (value: string) => {
+    calendar.value = value === "all" ? "" : (value as Calendar);
+  },
+});
+const calendarLabel = computed(() =>
+  calendar.value ? calName(calendar.value) : m.all_calendars({}, options.value),
+);
+const monthModel = computed({
+  get: () => String(month.value),
+  set: (value: string) => {
+    month.value = Number(value);
+  },
+});
+const monthLabel = computed(() =>
+  month.value && months.value[month.value - 1]
+    ? months.value[month.value - 1]
+    : m.all_months({}, options.value),
+);
 const selectedCategories = ref<CategoryType[]>([]);
 const categoryPanelOpen = ref(false);
 const categoryQuery = ref("");
@@ -156,34 +183,46 @@ function reset() {
           :placeholder="m.search_placeholder({}, options)"
         />
       </label>
-      <label
-        class="relative flex min-w-0 items-center gap-[0.6rem] rounded-[13px] border border-line bg-surface text-[#9cacc1] focus-within:border-mint [&_.iconify]:pointer-events-none [&_.iconify]:absolute [&_.iconify]:start-3.5 [&_.iconify]:text-lg [&_.iconify:last-child]:start-auto [&_.iconify:last-child]:end-[13px] [&_.iconify:last-child]:text-base max-[750px]:[&_.iconify:first-child]:hidden max-[750px]:[&_.iconify:last-child]:end-1.5"
-      >
-        <Icon name="lucide:calendar-days" />
-        <select
-          v-model="calendar"
-          class="h-[52px] w-full appearance-none bg-transparent px-[42px] text-[15px] text-ellipsis text-[#ecf1f8] outline-none max-[750px]:h-11 max-[750px]:ps-[9px] max-[750px]:pe-[23px] max-[750px]:text-[13px] [&_option]:bg-surface"
-          :aria-label="m.calendar({}, options)"
-        >
-          <option value="">{{ m.all_calendars({}, options) }}</option>
-          <option v-for="cal in calendars" :key="cal" :value="cal">{{ calName(cal) }}</option>
-        </select>
-        <Icon name="lucide:chevron-down" />
-      </label>
-      <label
-        class="relative flex min-w-0 items-center gap-[0.6rem] rounded-[13px] border border-line bg-surface text-[#9cacc1] focus-within:border-mint [&_.iconify]:pointer-events-none [&_.iconify]:absolute [&_.iconify]:start-3.5 [&_.iconify]:text-lg [&_.iconify:last-child]:start-auto [&_.iconify:last-child]:end-[13px] [&_.iconify:last-child]:text-base max-[750px]:[&_.iconify:first-child]:hidden max-[750px]:[&_.iconify:last-child]:end-1.5"
-      >
-        <Icon name="lucide:calendar-range" />
-        <select
-          v-model="month"
-          class="h-[52px] w-full appearance-none bg-transparent px-[42px] text-[15px] text-ellipsis text-[#ecf1f8] outline-none max-[750px]:h-11 max-[750px]:ps-[9px] max-[750px]:pe-[23px] max-[750px]:text-[13px] [&_option]:bg-surface"
-          :aria-label="m.month_filter({ calendar: calName(basis) }, options)"
-        >
-          <option :value="0">{{ m.all_months({}, options) }}</option>
-          <option v-for="(label, i) in months" :key="i" :value="i + 1">{{ label }}</option>
-        </select>
-        <Icon name="lucide:chevron-down" />
-      </label>
+      <Select v-model="calendarModel" :dir="dir">
+        <SelectTrigger :aria-label="m.calendar({}, options)">
+          <span class="flex min-w-0 items-center gap-[0.6rem]">
+            <Icon
+              name="lucide:calendar-days"
+              class="shrink-0 text-lg text-[#9cacc1] max-[750px]:hidden"
+              aria-hidden="true"
+            />
+            <SelectValue :placeholder="m.all_calendars({}, options)">
+              {{ calendarLabel }}
+            </SelectValue>
+          </span>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">{{ m.all_calendars({}, options) }}</SelectItem>
+          <SelectItem v-for="cal in calendars" :key="cal" :value="cal">
+            {{ calName(cal) }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+      <Select v-model="monthModel" :dir="dir">
+        <SelectTrigger :aria-label="m.month_filter({ calendar: calName(basis) }, options)">
+          <span class="flex min-w-0 items-center gap-[0.6rem]">
+            <Icon
+              name="lucide:calendar-range"
+              class="shrink-0 text-lg text-[#9cacc1] max-[750px]:hidden"
+              aria-hidden="true"
+            />
+            <SelectValue :placeholder="m.all_months({}, options)">
+              {{ monthLabel }}
+            </SelectValue>
+          </span>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="0">{{ m.all_months({}, options) }}</SelectItem>
+          <SelectItem v-for="(label, i) in months" :key="i" :value="String(i + 1)">
+            {{ label }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
       <button
         type="button"
         class="relative flex min-h-[52px] min-w-0 items-center gap-[0.6rem] rounded-[13px] border border-line bg-surface px-[13px] text-start text-[15px] text-[#ecf1f8] hover:border-mint hover:text-[#ecf1f8] max-[750px]:min-h-11 max-[750px]:px-2.5 max-[750px]:text-[13px] max-[620px]:col-span-2"
