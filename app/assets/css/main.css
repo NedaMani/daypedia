@@ -278,6 +278,7 @@
   }
 
   .jalali .orbit-tag {
+    max-width: 16cqw;
     bottom: calc(50% + 6cqw);
     right: calc(50% + 4cqw);
   }
@@ -290,6 +291,7 @@
   }
 
   .hijri .orbit-tag {
+    max-width: 24cqw;
     bottom: calc(50% + 6cqw);
     left: calc(50% + 4cqw);
   }
@@ -302,6 +304,7 @@
   }
 
   .gregorian .orbit-tag {
+    max-width: 27cqw;
     top: calc(50% + 6cqw);
     left: calc(50% + 4cqw);
   }
@@ -314,24 +317,22 @@
   }
 
   @container (max-width: 520px) {
-    .gregorian .orbit-tag {
-      max-width: 26cqw;
-      white-space: normal;
-    }
-
     .jalali .orbit-tag {
+      max-width: 17cqw;
       right: calc(50% + 2.8cqw);
     }
   }
 
   @media (max-width: 500px) {
     .gregorian .orbit-tag {
+      max-width: 29cqw;
       left: calc(50% + 1.8cqw);
     }
   }
 
   @media (max-width: 365px) {
     .jalali .orbit-tag {
+      max-width: 20cqw;
       right: 50%;
     }
   }

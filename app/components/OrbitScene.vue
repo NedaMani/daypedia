@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import * as m from "#shared/paraglide/messages.js";
 import { calendars, type Observance, type Calendar } from "#shared/types/holiday";
 
 const props = defineProps<{ events: Observance[] }>();
 defineEmits<{ select: [event: Observance] }>();
-const { t, lang, other, calName, sourceName, format } = useI18nState();
+const { lang, other, dir, options } = useLocale();
+const { calName, sourceName, format } = useHolidayFormat();
 const paused = ref(false);
 const loaded = ref(false);
 const reduced = ref(false);
@@ -16,34 +18,32 @@ onMounted(() => {
   updateMotion();
   motion.addEventListener("change", updateMotion);
 });
-const labels = computed(() => ({
-  jalali: t("نوروز", "Nowruz"),
-  hijri: t("عید فطر", "Eid al-Fitr"),
-  gregorian: t("روز جهانی اقیانوس‌ها", "World Oceans Day"),
-}));
+const eventsByCalendar = computed(() =>
+  calendars.map((cal) => ({
+    cal,
+    list: props.events.filter((event) => event.calendar === cal),
+  })),
+);
+const featuredIds = new Map(
+  eventsByCalendar.value.map(({ cal, list }) => [cal, pickOrbitFeature(cal, list)]),
+);
 
 const nodes = computed(() =>
-  calendars.flatMap((cal) => {
+  eventsByCalendar.value.flatMap(({ cal, list }) => {
+    if (!list.length) return [];
     const ring = rings[cal];
-    const list = props.events.filter((event) => event.calendar === cal);
-    const featured = list.find((e) => e.raw.id === ring.feature);
+    const featured = list.find((e) => e.raw.id === featuredIds.get(cal)) ?? list[0]!;
     const others = list.filter((e) => e !== featured);
-    return ring.angles.flatMap((angle, i) => {
-      const event =
-        i === 0 && featured
-          ? featured
-          : others[Math.floor((i * others.length) / ring.angles.length)];
-      return event
-        ? [
-            {
-              ...orbitPoint(cal, angle),
-              event,
-              cal,
-              feature: i === 0 && !!featured,
-              large: i % 3 === 0,
-            },
-          ]
-        : [];
+    const angles = ring.angles.slice(0, list.length);
+    return angles.map((angle, i) => {
+      const event = i === 0 ? featured : others[Math.floor((i * others.length) / angles.length)]!;
+      return {
+        ...orbitPoint(cal, angle),
+        event,
+        cal,
+        feature: i === 0,
+        large: i % 3 === 0,
+      };
     });
   }),
 );
@@ -121,17 +121,18 @@ onBeforeUnmount(() => {
           <i />
           <span
             v-if="node.feature"
-            class="orbit-tag absolute whitespace-nowrap rounded-[10px] bg-[#0c1525ed] px-[13px] py-[5px] text-[clamp(12px,1.9cqw,16px)] font-medium text-[#eff5ff] max-[1030px]:px-2 max-[1030px]:py-1 max-[500px]:rounded-[7px] max-[500px]:px-[7px] max-[500px]:py-[3px] max-[500px]:text-[10px]"
-            :dir="t('rtl', 'ltr')"
-            >{{ labels[node.cal] }}</span
+            class="orbit-tag absolute w-max rounded-[10px] bg-[#0c1525ed] px-[13px] py-[5px] text-[clamp(12px,1.9cqw,16px)] font-medium text-[#eff5ff] max-[1030px]:px-2 max-[1030px]:py-1 max-[500px]:rounded-[7px] max-[500px]:px-[7px] max-[500px]:py-[3px] max-[500px]:text-[10px]"
+            :dir="dir"
           >
+            <span class="line-clamp-2 wrap-anywhere">{{ node.event.raw.title[lang] }}</span>
+          </span>
         </button>
       </div>
       <Transition name="fade">
         <div
           v-if="active"
           class="absolute top-1/2 z-[4] w-[min(280px,75%)] -translate-y-1/2 rounded-[18px] border border-[#ffffff36] bg-[#0e1728e8] px-5 py-[17px] shadow-[0_18px_50px_#01061388] backdrop-blur-[20px]"
-          :dir="t('rtl', 'ltr')"
+          :dir="dir"
           :class="[active.cal, active.x > 0 ? 'left-[4%] right-auto' : 'right-[4%]']"
           @pointerenter="focus(active)"
           @pointerleave="hide"
@@ -142,7 +143,7 @@ onBeforeUnmount(() => {
             }}</small>
             <button
               class="flex items-center gap-[0.6rem]"
-              :aria-label="t('بستن', 'Close')"
+              :aria-label="m.close({}, options)"
               @click="focus()"
             >
               <Icon name="lucide:x" />
@@ -183,7 +184,7 @@ onBeforeUnmount(() => {
       <button
         v-if="loaded && !reduced"
         class="flex min-h-[31px] w-[31px] items-center justify-center rounded-full border border-[#ffffff29] bg-[#0e1621a3] p-0 text-[#a4b4c9] hover:-translate-y-0.5 hover:border-[#64e7d28c] hover:bg-[#182a35] max-[500px]:min-h-[26px] max-[500px]:w-[26px] [&_.iconify]:text-sm [&_.iconify]:text-current"
-        :aria-label="paused ? t('ادامه چرخش', 'Resume rotation') : t('توقف چرخش', 'Pause rotation')"
+        :aria-label="paused ? m.resume_rotation({}, options) : m.pause_rotation({}, options)"
         @click="paused = !paused"
       >
         <Icon :name="paused ? 'lucide:play' : 'lucide:pause'" />
