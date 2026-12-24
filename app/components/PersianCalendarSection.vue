@@ -223,7 +223,7 @@ const activeSeason = computed(() => {
 
 // --- Display settings ---
 const showMargins = shallowRef(true);
-const showOccasionDots = shallowRef(false);
+const showOccasionDots = shallowRef(true);
 const settingsOpen = shallowRef(false);
 
 // --- Occasions (real data from the persian-holidays package) ---
@@ -572,7 +572,7 @@ const kindTitle = computed(() =>
                   ? 'text-red-400'
                   : '',
               ]"
-              :aria-label="`${format(gregorianFieldsToTehranNoon(cell.gy, cell.gm, cell.gd), 'jalali', { weekday: 'long', day: 'numeric', month: 'long' })}`"
+              :aria-label="`${format(gregorianFieldsToTehranNoon(cell.gy, cell.gm, cell.gd), primaryKind, { weekday: 'long', day: 'numeric', month: 'long' })}`"
               :aria-current="isCellToday(cell) ? 'date' : undefined"
               @click="selectCell(cell)"
             >
