@@ -765,17 +765,6 @@ const kindTitle = computed(() =>
           <p v-else class="mt-3 text-sm text-soft">
             {{ m.no_observances_month({}, options) }}
           </p>
-          <NuxtLink
-            to="/explorer"
-            class="mt-4 flex shrink-0 items-center justify-between rounded-xl border border-line bg-page px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-mint/50"
-          >
-            {{ m.view_all_observances({}, options) }}
-            <Icon
-              :name="fa ? 'lucide:chevron-left' : 'lucide:chevron-right'"
-              class="size-4 text-soft"
-              aria-hidden="true"
-            />
-          </NuxtLink>
         </div>
       </aside>
     </div>
