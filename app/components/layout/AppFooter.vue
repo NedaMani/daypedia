@@ -12,26 +12,6 @@ const { options } = useLocale();
         <p class="text-[15px] text-[#d3dae7]">
           {{ m.footer_tagline({}, options) }}
         </p>
-        <small class="mt-[5px] inline-block text-xs">
-          {{ m.earth_textures({}, options) }}
-          <a
-            dir="ltr"
-            class="font-latin underline decoration-line underline-offset-4 hover:decoration-mint"
-            href="https://www.solarsystemscope.com/textures/"
-            target="_blank"
-            rel="noopener"
-            >Solar System Scope</a
-          >
-          ·
-          <a
-            dir="ltr"
-            class="font-latin underline decoration-line underline-offset-4 hover:decoration-mint"
-            href="https://creativecommons.org/licenses/by/4.0/"
-            target="_blank"
-            rel="noopener"
-            >CC BY 4.0</a
-          >
-        </small>
       </div>
       <div
         dir="ltr"
