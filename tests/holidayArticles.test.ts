@@ -4,18 +4,21 @@ import { renderToString } from "vue/server-renderer";
 import { VFile } from "vfile";
 import {
   createHolidayArticleIndex,
+  holidayArticleIds,
+  holidayArticleLangs,
   holidayArticlePath,
   loadHolidayArticle,
 } from "../app/utils/holidayArticles";
 import { holidayMdx, readArticle, readingTime } from "../build/holidayMdx";
 
 describe("holiday articles", () => {
-  it.each(["fa", "en"] as const)("resolves and renders Nowruz in %s", async (lang) => {
+  it.each(["fa", "en"] as const)("resolves and renders Nowruz by event ID in %s", async (lang) => {
     expect(holidayArticlePath("jalali-01-01-3imwl2", lang)).toBe(
-      lang === "fa" ? "/holidays/nowruz" : "/holidays/nowruz?lang=en",
+      lang === "fa" ? "/jalali-01-01-3imwl2" : "/jalali-01-01-3imwl2?lang=en",
     );
-    const page = await loadHolidayArticle("nowruz", lang);
+    const page = await loadHolidayArticle("jalali-01-01-3imwl2", lang);
     expect(page?.article).toMatchObject({ id: "jalali-01-01-3imwl2", lang, minutes: 1 });
+    expect(page?.article).not.toHaveProperty("slug");
     expect(page?.article.source).toMatch(/^https:\/\//);
     expect(page?.article).not.toHaveProperty("date");
     const html = await renderToString(createSSRApp(page!.default));
@@ -23,21 +26,39 @@ describe("holiday articles", () => {
     expect(html).not.toContain("slug:");
   });
 
-  it("has no link or article for unmapped IDs and slugs", () => {
+  it("exposes event IDs and available languages for metadata and sitemaps", () => {
+    expect(holidayArticleIds).toContain("jalali-01-01-3imwl2");
+    expect(holidayArticleLangs("jalali-01-01-3imwl2")).toEqual(["en", "fa"]);
+  });
+
+  it("has no link or article for unmapped IDs or legacy slugs", () => {
     expect(holidayArticlePath("unmapped-id", "fa")).toBeUndefined();
+    expect(holidayArticlePath("nowruz", "fa")).toBeUndefined();
+    expect(loadHolidayArticle("nowruz", "fa")).toBeUndefined();
     expect(loadHolidayArticle("missing-article", "en")).toBeUndefined();
   });
 
   it("does not substitute an article in another language", () => {
     const registry = createHolidayArticleIndex({
-      "fa/yalda.mdx": { id: "yalda-id", slug: "yalda", lang: "fa" },
-      "en/eid.mdx": { id: "eid-id", slug: "eid", lang: "en" },
+      "fa/yalda.mdx": { id: "jalali-09-30-1i92kfe", lang: "fa" },
+      "en/eid.mdx": { id: "hijri-10-01-hum8ft", lang: "en" },
     });
-    expect(registry.holidayArticlePath("yalda-id", "fa")).toBe("/holidays/yalda");
-    expect(registry.holidayArticlePath("yalda-id", "en")).toBeUndefined();
-    expect(registry.articleFile("yalda", "en")).toBeUndefined();
-    expect(registry.holidayArticlePath("eid-id", "fa")).toBeUndefined();
-    expect(registry.holidayArticlePath("eid-id", "en")).toBe("/holidays/eid?lang=en");
+    expect(registry.holidayArticlePath("jalali-09-30-1i92kfe", "fa")).toBe("/jalali-09-30-1i92kfe");
+    expect(registry.holidayArticlePath("jalali-09-30-1i92kfe", "en")).toBeUndefined();
+    expect(registry.articleFile("jalali-09-30-1i92kfe", "en")).toBeUndefined();
+    expect(registry.holidayArticlePath("hijri-10-01-hum8ft", "fa")).toBeUndefined();
+    expect(registry.holidayArticlePath("hijri-10-01-hum8ft", "en")).toBe(
+      "/hijri-10-01-hum8ft?lang=en",
+    );
+  });
+
+  it("throws on duplicate article IDs within the same language", () => {
+    expect(() =>
+      createHolidayArticleIndex({
+        "fa/a.mdx": { id: "jalali-01-01-3imwl2", lang: "fa" },
+        "fa/b.mdx": { id: "jalali-01-01-3imwl2", lang: "fa" },
+      }),
+    ).toThrow(/Conflicting holiday article ID/);
   });
 
   it.each([
@@ -54,16 +75,24 @@ describe("holiday articles", () => {
     expect(readingTime(new VFile(""), lang)).toBe(1);
   });
 
-  it("ignores legacy publication dates even if invalid", async () => {
+  it("ignores legacy slug and date frontmatter fields and validates ID format", async () => {
     const content =
-      "---\nid: test\nslug: test\ntitle: Test\nsummary: Summary\nsource: https://example.com\ndate: ignored-date\n---\n\nHello";
+      "---\nid: jalali-01-01-test\nslug: legacy-slug\ntitle: Test\nsummary: Summary\nsource: https://example.com\ndate: ignored-date\n---\n\nHello";
     const path = "content/holidays/en/test.mdx";
     const file = new VFile({ path, value: content });
-    expect(readArticle(file)).not.toHaveProperty("date");
+    const meta = readArticle(file);
+    expect(meta).not.toHaveProperty("date");
+    expect(meta).not.toHaveProperty("slug");
     expect(String(file)).toBe("\nHello");
     const compiled = await holidayMdx.transform(content, path);
     expect(compiled?.code).not.toContain("ignored-date");
+    expect(compiled?.code).not.toContain("legacy-slug");
     expect(compiled?.code).not.toContain('"date"');
+    expect(compiled?.code).not.toContain('"slug"');
     expect(compiled?.code).toContain('"minutes":1');
+
+    const bad =
+      "---\nid: Invalid ID!\ntitle: Bad\nsummary: Summary\nsource: https://example.com\n---\n\nHello";
+    expect(() => readArticle(new VFile({ path, value: bad }))).toThrow(/invalid event id/);
   });
 });

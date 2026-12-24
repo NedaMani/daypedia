@@ -1,7 +1,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import { resolve } from "node:path";
-import { holidayMdx } from "./build/holidayMdx";
+import { holidayMdx, listHolidayArticles } from "./build/holidayMdx";
 import { HOLIDAYS_BASE_URL } from "./app/utils/holidayData";
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
@@ -12,7 +12,9 @@ export default defineNuxtConfig({
   css: ["~/assets/css/main.css"],
 
   runtimeConfig: {
+    holidayArticles: listHolidayArticles(),
     public: {
+      siteUrl: "https://daypedia.ir",
       holidaysBaseUrl: HOLIDAYS_BASE_URL,
     },
   },

@@ -2,8 +2,9 @@ import type { Component } from "vue";
 import type { readArticle } from "../../build/holidayMdx";
 
 type Article = ReturnType<typeof readArticle> & { minutes: number };
-type ArticleEntry = Pick<Article, "id" | "slug" | "lang">;
+type ArticleEntry = Pick<Article, "id" | "lang">;
 type Lang = ArticleEntry["lang"];
+
 const index = import.meta.glob<ArticleEntry>("../../content/holidays/{fa,en}/*.mdx", {
   query: "?indexOnly",
   import: "default",
@@ -14,38 +15,42 @@ const pages = import.meta.glob<{ default: Component; article: Article }>(
 );
 
 export function createHolidayArticleIndex(entries: Record<string, ArticleEntry>) {
-  const slugs = new Map<string, string>();
-  const ids = new Map<string, string>();
   const files = new Map<string, string>();
-  for (const [file, { id, slug, lang }] of Object.entries(entries)) {
-    const key = `${lang}/${slug}`;
-    if (
-      files.has(key) ||
-      (slugs.has(id) && slugs.get(id) !== slug) ||
-      (ids.has(slug) && ids.get(slug) !== id)
-    )
-      throw new Error(`Conflicting holiday article ID or slug in ${file}`);
-    slugs.set(id, slug);
-    ids.set(slug, id);
+  const langsById = new Map<string, Set<Lang>>();
+  for (const [file, { id, lang }] of Object.entries(entries)) {
+    const key = `${lang}/${id}`;
+    if (files.has(key)) throw new Error(`Conflicting holiday article ID in ${file}`);
     files.set(key, file);
+    let langs = langsById.get(id);
+    if (!langs) {
+      langs = new Set();
+      langsById.set(id, langs);
+    }
+    langs.add(lang);
   }
 
-  function articleFile(slug: string, lang: Lang) {
-    return files.get(`${lang}/${slug}`);
+  function articleFile(id: string, lang: Lang) {
+    return files.get(`${lang}/${id}`);
+  }
+
+  function articleLangs(id: string): Lang[] {
+    const langs = langsById.get(id);
+    return langs ? [...langs].sort() : [];
   }
 
   function holidayArticlePath(id: string, lang: Lang) {
-    const slug = slugs.get(id);
-    if (slug && articleFile(slug, lang))
-      return `/holidays/${slug}${lang === "en" ? "?lang=en" : ""}`;
+    if (articleFile(id, lang)) return `/${id}${lang === "en" ? "?lang=en" : ""}`;
   }
-  return { articleFile, holidayArticlePath };
+
+  return { articleFile, articleLangs, articleIds: [...langsById.keys()], holidayArticlePath };
 }
 
 const registry = createHolidayArticleIndex(index);
 export const holidayArticlePath = registry.holidayArticlePath;
+export const holidayArticleIds = registry.articleIds;
+export const holidayArticleLangs = registry.articleLangs;
 
-export function loadHolidayArticle(slug: string, lang: Lang) {
-  const file = registry.articleFile(slug, lang);
+export function loadHolidayArticle(id: string, lang: Lang) {
+  const file = registry.articleFile(id, lang);
   if (file) return pages[file]?.();
 }
