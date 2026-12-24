@@ -54,7 +54,10 @@ const filtered = computed(() => {
       (!calendar.value || cal === calendar.value) &&
       (!source.value || sources.includes(source.value)) &&
       (!month.value || monthDay(date, basis.value)[0] === month.value) &&
-      (!q || normalize([raw.title.en, raw.title.fa, ...sources].join(" ")).includes(q)),
+      (!q ||
+        normalize(
+          [raw.title.en, raw.title.fa, ...sources, ...sources.map(sourceName)].join(" "),
+        ).includes(q)),
   );
 });
 watch(calendar, () => {
