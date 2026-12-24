@@ -180,6 +180,11 @@ function attachCursor(overlay: HTMLElement, point: HTMLElement, trail: HTMLEleme
     else hideOverlay();
   }
 
+  function onWindowBlur(event: FocusEvent) {
+    // Only hide when the browser window itself loses focus, never on element-to-element focus moves.
+    if (event.target === window) leaveViewport();
+  }
+
   function onVisibilityChange() {
     if (document.hidden) leaveViewport();
   }
@@ -212,7 +217,7 @@ function attachCursor(overlay: HTMLElement, point: HTMLElement, trail: HTMLEleme
   document.addEventListener("toggle", onToggle, options);
   document.addEventListener("scroll", scheduleRefresh, options);
   document.addEventListener("visibilitychange", onVisibilityChange, options);
-  window.addEventListener("blur", leaveViewport, options);
+  window.addEventListener("blur", onWindowBlur, { signal: listeners.signal, passive: true });
   media.addEventListener("change", onMediaChange, options);
 
   syncRootState();
