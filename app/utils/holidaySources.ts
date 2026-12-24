@@ -1,43 +1,33 @@
+import * as m from "../../shared/paraglide/messages.js";
 import type { Holiday, Localized, Source } from "#shared/types/holiday";
 
 export const repository = "https://github.com/karfekr/persian-holidays";
 // Editorial metadata stays separate from the original JSON copied in the developer tab.
+function localized(message: typeof m.nowruz_description): Localized {
+  return { fa: message({}, { locale: "fa" }), en: message({}, { locale: "en" }) };
+}
+
 const features: Record<string, { agency?: Source; description?: Localized }> = {
   "jalali-01-01-3imwl2": {
-    description: {
-      fa: "نوروز نخستین روز بهار و آغاز سال نو در تقویم هجری شمسی است.",
-      en: "Nowruz marks the spring equinox and the start of the Solar Hijri year.",
-    },
+    description: localized(m.nowruz_description),
   },
   "jalali-09-30-1i92kfe": {
-    description: {
-      fa: "در بلندترین شب سال، خانواده‌ها برای خواندن شعر و خوردن انار و هندوانه دور هم جمع می‌شوند.",
-      en: "Families gather on the longest night of the year to share pomegranates, watermelon and poetry.",
-    },
+    description: localized(m.yalda_description),
   },
   "hijri-10-01-hum8ft": {
-    description: {
-      fa: "عید فطر با پایان ماه رمضان و آغاز ماه شوال فرا می‌رسد.",
-      en: "Eid al-Fitr marks the close of Ramadan and the first day of Shawwal.",
-    },
+    description: localized(m.eid_al_fitr_description),
   },
   "gregorian-04-07-s274rg": { agency: "WHO" },
   "gregorian-04-28-2n44s1": { agency: "ILO" },
   "gregorian-05-05-25a6c2ee": { agency: "UNFPA" },
   "gregorian-05-20-3baba613": {
     agency: "FAO",
-    description: {
-      fa: "این روز یادآور نقش زنبورها و دیگر گرده‌افشان‌ها در تولید غذا و حفظ تنوع زیستی است.",
-      en: "A day to explore how bees and other pollinators sustain food production and biodiversity.",
-    },
+    description: localized(m.bees_description),
   },
   "gregorian-06-05-1qed7va": { agency: "UNEP" },
   "gregorian-06-08-ll5hz7": {
     agency: "UN",
-    description: {
-      fa: "فرصتی برای شناخت نقش اقیانوس‌ها در زندگی روزمره و راه‌های حفاظت از زیست‌بوم‌های دریایی.",
-      en: "An invitation to discover how oceans sustain everyday life and how we can protect marine ecosystems.",
-    },
+    description: localized(m.oceans_description),
   },
   "gregorian-06-12-crit54": { agency: "ILO" },
   "gregorian-07-11-afb1pb": { agency: "UNFPA" },

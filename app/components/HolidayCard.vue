@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Observance } from "#shared/types/holiday";
 defineProps<{ event: Observance }>();
-const { lang, other, calName, sourceName, format, fa } = useI18nState();
+const { lang, other, fa } = useLocale();
+const { calName, sourceName, format } = useHolidayFormat();
 </script>
 
 <template>

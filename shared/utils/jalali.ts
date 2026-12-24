@@ -10,33 +10,6 @@ import type { CalendarCell, JalaliDate } from "../types/date";
 const persianCalendar = new PersianCalendar();
 const gregorianCalendar = new GregorianCalendar();
 
-/** Jalali month names, order matches `jm` 1–12. */
-export const JALALI_MONTHS = [
-  "فروردین",
-  "اردیبهشت",
-  "خرداد",
-  "تیر",
-  "مرداد",
-  "شهریور",
-  "مهر",
-  "آبان",
-  "آذر",
-  "دی",
-  "بهمن",
-  "اسفند",
-] as const;
-
-/** Persian week starts on Saturday; index 0 = Saturday … 6 = Friday. */
-export const PERSIAN_WEEKDAYS = [
-  "شنبه",
-  "یکشنبه",
-  "دوشنبه",
-  "سه‌شنبه",
-  "چهارشنبه",
-  "پنجشنبه",
-  "جمعه",
-] as const;
-
 /** Daypedia always runs on Iran time, wherever the visitor is. */
 export const TEHRAN_TIME_ZONE = "Asia/Tehran";
 

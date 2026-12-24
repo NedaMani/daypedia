@@ -1,22 +1,16 @@
 <script setup lang="ts">
-const { fa, lang, t } = useI18nState();
-const title = computed(() =>
-  t("دی‌پدیا | سه تقویم، یک آسمان", "Daypedia | Three calendars, one sky"),
-);
-const description = computed(() =>
-  t(
-    "جست‌وجو در مناسبت‌ها و تعطیلات تقویم‌های شمسی، قمری و میلادی.",
-    "Explore holidays and observances across the Solar Hijri, Lunar Hijri and Gregorian calendars.",
-  ),
-);
-useHead({ htmlAttrs: { lang, dir: computed(() => (fa.value ? "rtl" : "ltr")) } });
+import * as m from "#shared/paraglide/messages.js";
+const { dir, lang, options } = useLocale();
+const title = computed(() => m.site_title({}, options.value));
+const description = computed(() => m.site_description({}, options.value));
+useHead({ htmlAttrs: { lang, dir } });
 useSeoMeta({
   title,
   description,
   ogTitle: title,
   ogDescription: description,
   ogType: "website",
-  ogLocale: () => t("fa_IR", "en_US"),
+  ogLocale: () => m.og_locale({}, options.value),
 });
 </script>
 

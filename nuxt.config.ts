@@ -1,4 +1,6 @@
 import tailwindcss from "@tailwindcss/vite";
+import { paraglideVitePlugin } from "@inlang/paraglide-js";
+import { resolve } from "node:path";
 import { holidayMdx } from "./build/holidayMdx";
 import { HOLIDAYS_BASE_URL } from "./app/utils/holidayData";
 
@@ -16,7 +18,11 @@ export default defineNuxtConfig({
   },
 
   vite: {
-    plugins: [holidayMdx, tailwindcss()],
+    plugins: [
+      paraglideVitePlugin({ project: resolve("project.inlang") }),
+      holidayMdx,
+      tailwindcss(),
+    ],
   },
 
   icon: {
@@ -28,10 +34,6 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      htmlAttrs: {
-        lang: "fa",
-        dir: "rtl",
-      },
       link: [{ rel: "icon", href: "/mark.svg" }],
       meta: [
         { charset: "utf-8" },

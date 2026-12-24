@@ -1,5 +1,6 @@
 <script setup lang="ts">
-const { t } = useI18nState();
+import * as m from "#shared/paraglide/messages.js";
+const { options } = useLocale();
 </script>
 
 <template>
@@ -8,25 +9,26 @@ const { t } = useI18nState();
       class="mx-auto flex w-[min(88%,1320px)] items-center justify-between gap-6 py-8 max-[1120px]:w-[92%] max-[800px]:w-[91%] max-[800px]:flex-col max-[800px]:text-center max-[800px]:text-sm"
     >
       <div>
-        <p>
-          {{
-            t(
-              "مناسبت‌های سازمان ملل تا دسامبر ۲۰۲۶ به‌روز شده‌اند.",
-              "UN observances updated through December 2026.",
-            )
-          }}
+        <p class="text-[15px] text-[#d3dae7]">
+          {{ m.footer_tagline({}, options) }}
         </p>
-        <small dir="ltr" class="mt-[5px] inline-block font-latin text-xs">
-          Earth textures by
+        <small class="mt-[5px] inline-block text-xs">
+          {{ m.earth_textures({}, options) }}
           <a
-            class="mt-[5px] inline-block font-latin text-xs"
+            dir="ltr"
+            class="font-latin underline decoration-line underline-offset-4 hover:decoration-mint"
             href="https://www.solarsystemscope.com/textures/"
+            target="_blank"
+            rel="noopener"
             >Solar System Scope</a
           >
           ·
           <a
-            class="mt-[5px] inline-block font-latin text-xs"
+            dir="ltr"
+            class="font-latin underline decoration-line underline-offset-4 hover:decoration-mint"
             href="https://creativecommons.org/licenses/by/4.0/"
+            target="_blank"
+            rel="noopener"
             >CC BY 4.0</a
           >
         </small>

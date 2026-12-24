@@ -1,21 +1,29 @@
+import * as m from "#shared/paraglide/messages.js";
 import type { Calendar, Source } from "#shared/types/holiday";
 import { formatHijriDate } from "#shared/utils/format";
 
 const ids = { gregorian: "gregory", jalali: "persian" };
+const calendarNames = {
+  gregorian: m.gregorian,
+  jalali: m.solar_hijri,
+  hijri: m.lunar_hijri,
+};
+const sourceNames = {
+  UN: m.un,
+  WHO: m.who,
+  UNESCO: m.unesco,
+  FAO: m.fao,
+  ILO: m.ilo,
+  UNEP: m.unep,
+  ICAO: m.icao,
+  UNFPA: m.unfpa,
+  cultural: m.cultural,
+};
 
-export function useI18nState() {
-  const lang = useState<"fa" | "en">("language", () => "fa");
-  const fa = computed(() => lang.value === "fa");
-  const other = computed(() => (fa.value ? "en" : "fa"));
-  const t = (persian: string, english: string) => (fa.value ? persian : english);
-  const calName = (c: Calendar) =>
-    ({
-      gregorian: t("میلادی", "Gregorian"),
-      jalali: t("هجری شمسی", "Solar Hijri"),
-      hijri: t("هجری قمری", "Lunar Hijri"),
-    })[c];
-  const sourceName = (s: Source) =>
-    s === "cultural" ? t("فرهنگی و تاریخی", "Cultural / Historical") : s;
+export function useHolidayFormat() {
+  const { lang, options } = useLocale();
+  const calName = (calendar: Calendar) => calendarNames[calendar]({}, options.value);
+  const sourceName = (source: Source) => sourceNames[source]({}, options.value);
   const number = (n: number) => n.toLocaleString(lang.value);
   function format(
     date: Date,
@@ -32,5 +40,5 @@ export function useI18nState() {
       .join("")
       .trim();
   }
-  return { lang, other, fa, t, calName, sourceName, number, format };
+  return { calName, sourceName, number, format };
 }

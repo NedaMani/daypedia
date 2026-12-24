@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import * as m from "#shared/paraglide/messages.js";
 import {
   calendars,
   sources,
@@ -16,7 +17,8 @@ const props = defineProps<{
   error?: Error | null;
 }>();
 defineEmits<{ select: [event: Observance]; surprise: []; retry: [] }>();
-const { t, calName, sourceName, number, format, fa } = useI18nState();
+const { fa, options } = useLocale();
+const { calName, sourceName, number, format } = useHolidayFormat();
 const search = ref("");
 const calendar = ref<Calendar | "">("");
 const source = ref<Source | "">("");
@@ -77,7 +79,7 @@ function reset() {
       <h2
         class="flex items-center gap-[13px] text-[clamp(23px,2.1vw,32px)] font-[690] [&_.iconify]:text-[1em] [&_.iconify]:text-mint"
       >
-        <Icon name="lucide:compass" />{{ t("کاوش در مناسبت‌ها", "Explore observances") }}
+        <Icon name="lucide:compass" />{{ m.explore_observances({}, options) }}
       </h2>
       <button
         v-if="active"
@@ -85,7 +87,7 @@ function reset() {
         :disabled="!events.length"
         @click="$emit('surprise')"
       >
-        <Icon name="lucide:shuffle" />{{ t("غافلگیرم کن", "Surprise me") }}
+        <Icon name="lucide:shuffle" />{{ m.surprise_me({}, options) }}
       </button>
     </div>
     <div
@@ -99,8 +101,8 @@ function reset() {
           v-model="search"
           type="search"
           class="h-[52px] w-full appearance-none bg-transparent ps-[42px] pe-3.5 text-[15px] text-ellipsis text-[#ecf1f8] outline-none"
-          :aria-label="t('جست‌وجو', 'Search')"
-          :placeholder="t('جست‌وجو به فارسی یا انگلیسی…', 'Search in English or Persian…')"
+          :aria-label="m.search({}, options)"
+          :placeholder="m.search_placeholder({}, options)"
         />
       </label>
       <label
@@ -110,9 +112,9 @@ function reset() {
         <select
           v-model="calendar"
           class="h-[52px] w-full appearance-none bg-transparent px-[42px] text-[15px] text-ellipsis text-[#ecf1f8] outline-none max-[750px]:h-11 max-[750px]:ps-[9px] max-[750px]:pe-[23px] max-[750px]:text-[13px] [&_option]:bg-surface"
-          :aria-label="t('تقویم', 'Calendar')"
+          :aria-label="m.calendar({}, options)"
         >
-          <option value="">{{ t("همه تقویم‌ها", "All calendars") }}</option>
+          <option value="">{{ m.all_calendars({}, options) }}</option>
           <option v-for="cal in calendars" :key="cal" :value="cal">{{ calName(cal) }}</option>
         </select>
         <Icon name="lucide:chevron-down" />
@@ -124,9 +126,9 @@ function reset() {
         <select
           v-model="source"
           class="h-[52px] w-full appearance-none bg-transparent px-[42px] text-[15px] text-ellipsis text-[#ecf1f8] outline-none max-[750px]:h-11 max-[750px]:ps-[9px] max-[750px]:pe-[23px] max-[750px]:text-[13px] [&_option]:bg-surface"
-          :aria-label="t('منبع', 'Source')"
+          :aria-label="m.source({}, options)"
         >
-          <option value="">{{ t("همه منابع", "All sources") }}</option>
+          <option value="">{{ m.all_sources({}, options) }}</option>
           <option v-for="s in sources" :key="s" :value="s">{{ sourceName(s) }}</option>
         </select>
         <Icon name="lucide:chevron-down" />
@@ -138,22 +140,24 @@ function reset() {
         <select
           v-model="month"
           class="h-[52px] w-full appearance-none bg-transparent px-[42px] text-[15px] text-ellipsis text-[#ecf1f8] outline-none max-[750px]:h-11 max-[750px]:ps-[9px] max-[750px]:pe-[23px] max-[750px]:text-[13px] [&_option]:bg-surface"
-          :aria-label="t('ماه', 'Month') + ' · ' + calName(basis)"
+          :aria-label="m.month_filter({ calendar: calName(basis) }, options)"
         >
-          <option :value="0">{{ t("همه ماه‌ها", "All months") }}</option>
+          <option :value="0">{{ m.all_months({}, options) }}</option>
           <option v-for="(label, i) in months" :key="i" :value="i + 1">{{ label }}</option>
         </select>
         <Icon name="lucide:chevron-down" />
       </label>
     </div>
     <div v-if="!loading && !error" class="mb-4 flex justify-between text-sm text-soft">
-      <span aria-live="polite">{{ number(filtered.length) }} {{ t("مناسبت", "observances") }}</span>
+      <span aria-live="polite">{{
+        m.observance_count({ count: number(filtered.length) }, options)
+      }}</span>
       <button
         v-if="calendar || source || month || search"
         class="flex items-center gap-[0.6rem] text-mint"
         @click="reset"
       >
-        <Icon name="lucide:x" /> {{ t("حذف فیلترها", "Clear filters") }}
+        <Icon name="lucide:x" /> {{ m.clear_filters({}, options) }}
       </button>
     </div>
     <div
@@ -163,7 +167,7 @@ function reset() {
       aria-live="polite"
     >
       <Icon name="lucide:loader-circle" class="animate-spin text-[28px] text-mint" />
-      <p>{{ t("در حال بارگذاری مناسبت‌ها…", "Loading observances…") }}</p>
+      <p>{{ m.loading_observances({}, options) }}</p>
     </div>
     <div
       v-else-if="error"
@@ -172,19 +176,14 @@ function reset() {
     >
       <Icon name="lucide:cloud-off" class="text-[28px] text-today" />
       <p>
-        {{
-          t(
-            "بارگذاری مناسبت‌ها از منبع آنلاین انجام نشد. اتصال اینترنت را بررسی کرده و دوباره تلاش کنید.",
-            "Could not load observances from the remote source. Check your connection and try again.",
-          )
-        }}
+        {{ m.load_failed({}, options) }}
       </p>
       <button
         class="flex min-h-[52px] items-center justify-center gap-3 rounded-[14px] border border-[#ffffff29] bg-[#111826bf] px-[23px] font-[560] hover:-translate-y-0.5 hover:border-[#64e7d28c] hover:bg-[#182a35] lang-en:text-sm max-[1120px]:gap-2 max-[1120px]:px-4 max-[940px]:min-h-[46px] max-[940px]:rounded-xl max-[940px]:px-3 max-[940px]:text-sm max-[750px]:min-h-[40px] max-[750px]:px-2.5 max-[750px]:text-xs lang-en:max-[940px]:text-[13px]"
         @click="$emit('retry')"
       >
         <Icon name="lucide:refresh-cw" />
-        {{ t("تلاش دوباره", "Try again") }}
+        {{ m.try_again({}, options) }}
       </button>
     </div>
     <template v-else>
@@ -197,19 +196,14 @@ function reset() {
         />
       </div>
       <p v-if="today && !filtered.length" class="py-[55px] text-center">
-        {{
-          t(
-            "مناسبتی پیدا نشد. عبارت یا فیلترها را تغییر دهید.",
-            "No matches. Try another keyword or clear the filters.",
-          )
-        }}
+        {{ m.no_matches({}, options) }}
       </p>
       <button
         v-if="limit < filtered.length"
         class="mx-auto mt-7 flex min-h-[52px] items-center justify-center gap-3 rounded-[14px] border border-[#ffffff29] bg-[#111826bf] px-[23px] font-[560] hover:-translate-y-0.5 hover:border-[#64e7d28c] hover:bg-[#182a35] lang-en:text-sm max-[1120px]:gap-2 max-[1120px]:px-4 max-[940px]:min-h-[46px] max-[940px]:rounded-xl max-[940px]:px-3 max-[940px]:text-sm max-[750px]:min-h-[40px] max-[750px]:px-2.5 max-[750px]:text-xs max-[380px]:px-[9px] lang-en:max-[940px]:text-[13px]"
         @click="limit += 12"
       >
-        {{ t("نمایش بیشتر", "Show more") }} <Icon name="lucide:chevron-down" />
+        {{ m.show_more({}, options) }} <Icon name="lucide:chevron-down" />
       </button>
     </template>
   </section>

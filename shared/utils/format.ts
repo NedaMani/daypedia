@@ -1,3 +1,5 @@
+import * as m from "../paraglide/messages.js";
+import type { Locale } from "../paraglide/runtime.js";
 import { dateToHijri } from "./hijri";
 
 /** Persian (Farsi) digits for display. */
@@ -17,36 +19,24 @@ const gregorianDate = new Intl.DateTimeFormat("fa-IR-u-ca-gregory", {
   year: "numeric",
 });
 
-const hijriMonths = {
-  fa: [
-    "محرم",
-    "صفر",
-    "ربیع‌الاول",
-    "ربیع‌الثانی",
-    "جمادی‌الاول",
-    "جمادی‌الثانی",
-    "رجب",
-    "شعبان",
-    "رمضان",
-    "شوال",
-    "ذیقعده",
-    "ذیحجه",
-  ],
-  en: [
-    "Muharram",
-    "Safar",
-    "Rabiʻ I",
-    "Rabiʻ II",
-    "Jumada I",
-    "Jumada II",
-    "Rajab",
-    "Shaʻban",
-    "Ramadan",
-    "Shawwal",
-    "Dhuʻl-Qiʻdah",
-    "Dhuʻl-Hijjah",
-  ],
-};
+const hijriMonths = [
+  m.muharram,
+  m.safar,
+  m.rabi_first,
+  m.rabi_second,
+  m.jumada_first,
+  m.jumada_second,
+  m.rajab,
+  m.shaban,
+  m.ramadan,
+  m.shawwal,
+  m.dhu_al_qidah,
+  m.dhu_al_hijjah,
+];
+
+export function hijriMonthName(month: number, locale: Locale): string {
+  return hijriMonths[month - 1]!({}, { locale });
+}
 
 const persianTime = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
   hour: "2-digit",
@@ -72,15 +62,29 @@ export function formatGregorianDate(date: Date): string {
 /** Iranian Hijri date via estehlal with Umm al-Qura estimates, e.g. «۹ رجب ۱۴۴۸ ه‍.ق.» */
 export function formatHijriDate(
   date: Date,
-  lang: "fa" | "en" = "fa",
+  lang: Locale = "fa",
   style: "month" | "date" | "era" = "era",
 ): string {
-  const { hy, hm, hd, estimated } = dateToHijri(date);
-  const month = hijriMonths[lang][hm - 1]!;
+  return formatHijriFields(dateToHijri(date), lang, style);
+}
+
+export function formatHijriFields(
+  { hy, hm, hd, estimated }: ReturnType<typeof dateToHijri>,
+  lang: Locale,
+  style: "month" | "date" | "era",
+): string {
+  const month = hijriMonthName(hm, lang);
   if (style === "month") return month;
   const prefix = estimated ? "≈ " : "";
-  if (lang === "en") return prefix + `${month} ${hd}, ${hy}` + (style === "era" ? " AH" : "");
-  return prefix + toFaDigits(`${hd} ${month} ${hy}`) + (style === "era" ? " ه‍.ق." : "");
+  const display = m.hijri_date(
+    {
+      day: hd.toLocaleString(lang),
+      month,
+      year: hy.toLocaleString(lang, { useGrouping: false }),
+    },
+    { locale: lang },
+  );
+  return prefix + (style === "era" ? m.hijri_era({ date: display }, { locale: lang }) : display);
 }
 
 /** 24-hour clock with Persian digits, e.g. «۱۴:۰۵:۰۹» */

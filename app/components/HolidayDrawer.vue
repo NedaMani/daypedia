@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import * as m from "#shared/paraglide/messages.js";
 import { calendars, type Observance } from "#shared/types/holiday";
 import { dateToHijri } from "#shared/utils/hijri";
 const props = defineProps<{ event: Observance }>();
 defineEmits<{ close: [] }>();
-const { lang, other, t, calName, sourceName, format } = useI18nState();
+const { lang, other, dir, options } = useLocale();
+const { calName, sourceName, format } = useHolidayFormat();
 const dialog = useTemplateRef("dialog");
 const dev = ref(false);
 const status = ref("");
@@ -33,7 +35,7 @@ onBeforeUnmount(() => dialog.value?.close());
     @close="$emit('close')"
     @click.self="dialog?.close()"
   >
-    <UiScrollArea class="max-h-[90dvh]" :dir="lang === 'fa' ? 'rtl' : 'ltr'">
+    <UiScrollArea class="max-h-[90dvh]" :dir="dir">
       <div class="p-7 max-[750px]:p-5">
         <div class="flex items-center justify-between gap-[0.6rem]">
           <span class="flex items-center gap-[0.6rem] text-(--accent)"
@@ -43,7 +45,7 @@ onBeforeUnmount(() => dialog.value?.close());
           >
           <button
             class="flex min-h-9 w-9 items-center justify-center rounded-full border border-[#ffffff29] bg-[#111826bf] p-0 text-[13px] hover:-translate-y-0.5 hover:border-[#64e7d28c] hover:bg-[#182a35]"
-            :aria-label="t('بستن', 'Close')"
+            :aria-label="m.close({}, options)"
             @click="dialog?.close()"
           >
             <Icon name="lucide:x" />
@@ -70,14 +72,14 @@ onBeforeUnmount(() => dialog.value?.close());
             :aria-pressed="!dev"
             @click="dev = false"
           >
-            {{ t("نمای کلی", "Overview") }}
+            {{ m.overview({}, options) }}
           </button>
           <button
             class="flex items-center gap-[0.6rem] border-b-2 border-transparent py-3 text-[15px] aria-pressed:border-mint aria-pressed:text-mint max-[750px]:text-[13px]"
             :aria-pressed="dev"
             @click="dev = true"
           >
-            <Icon name="lucide:code-xml" />{{ t("برای توسعه‌دهندگان", "For developers") }}
+            <Icon name="lucide:code-xml" />{{ m.for_developers({}, options) }}
           </button>
         </div>
         <template v-if="!dev">
@@ -102,19 +104,14 @@ onBeforeUnmount(() => dialog.value?.close());
               </dd>
             </div>
           </dl>
-          <small v-if="estimated" class="text-soft">{{
-            t(
-              "تاریخ قمری با علامت ≈ تخمینی است و ممکن است با رؤیت هلال در ایران تغییر کند.",
-              "Lunar dates marked ≈ are estimates pending moon sighting in Iran.",
-            )
-          }}</small>
+          <small v-if="estimated" class="text-soft">{{ m.lunar_estimate({}, options) }}</small>
           <NuxtLink
             v-if="articlePath"
             :to="articlePath"
             class="mt-5 flex min-h-12 w-fit items-center gap-3 rounded-xl border border-mint/40 bg-mint/10 px-5 font-semibold text-mint hover:bg-mint/20"
           >
             <Icon name="lucide:book-open" />
-            {{ t("درباره‌ی مناسبت", "About this occasion") }}
+            {{ m.about_occasion({}, options) }}
           </NuxtLink>
         </template>
         <template v-else>
@@ -123,7 +120,7 @@ onBeforeUnmount(() => dialog.value?.close());
               JSON
               <button class="flex items-center gap-[0.6rem] text-mint" @click="copy">
                 <Icon :name="status === 'copied' ? 'lucide:check' : 'lucide:copy'" />
-                {{ status === "copied" ? t("کپی شد", "Copied") : t("کپی", "Copy") }}
+                {{ status === "copied" ? m.copied({}, options) : m.copy({}, options) }}
               </button>
             </div>
             <pre
@@ -131,12 +128,7 @@ onBeforeUnmount(() => dialog.value?.close());
               >{{ json }}</pre>
           </div>
           <p v-if="status === 'error'" role="alert" class="leading-[1.8] text-[#bdc9db]">
-            {{
-              t(
-                "کپی خودکار ممکن نیست. متن را انتخاب کنید.",
-                "Clipboard unavailable. Select the text to copy it manually.",
-              )
-            }}
+            {{ m.copy_failed({}, options) }}
           </p>
         </template>
       </div>

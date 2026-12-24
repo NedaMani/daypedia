@@ -8,13 +8,13 @@ import {
 } from "@internationalized/date";
 import { createIranEstehlal, IRAN_HIJRI_MONTHS } from "iran-estehlal";
 import {
-  getEvents,
   getMonthEvents,
   getYearEvents,
   setAdapter,
   type CalendarType,
   type EventType,
 } from "persian-holidays";
+import { formatHijriFields } from "./format";
 import type { JalaliDate } from "../types/date.ts";
 import {
   dateToJalali,
@@ -119,21 +119,6 @@ export function jalaliCalendarGrid42(jy: number, jm: number): CalendarGridCell42
 }
 
 /** Shift a Jalali year/month by delta months. */
-
-export const HIJRI_MONTHS_FA = [
-  "محرم",
-  "صفر",
-  "ربیع‌الاول",
-  "ربیع‌الثانی",
-  "جمادی‌الاول",
-  "جمادی‌الثانی",
-  "رجب",
-  "شعبان",
-  "رمضان",
-  "شوال",
-  "ذی‌القعده",
-  "ذی‌الحجه",
-] as const;
 
 export type CalendarKind = "jalali" | "gregorian" | "hijri";
 
@@ -296,26 +281,6 @@ export function monthGrid42(kind: CalendarKind, y: number, m: number): MonthGrid
   });
 }
 
-const HIJRI_MONTHS = [
-  "محرم",
-  "صفر",
-  "ربیع‌الاول",
-  "ربیع‌الثانی",
-  "جمادی‌الاول",
-  "جمادی‌الثانی",
-  "رجب",
-  "شعبان",
-  "رمضان",
-  "شوال",
-  "ذی‌القعده",
-  "ذی‌الحجه",
-] as const;
-
-const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
-function toFaDigits(value: string | number): string {
-  return String(value).replace(/\d/gu, (d) => FA_DIGITS[Number(d)] ?? d);
-}
-
 /**
  * Iranian Hijri date for a Jalali date, e.g. «۱۰ رجب ۱۴۴۸ ه‍.ق.». Months
  * missing from the estehlal dataset are estimated from Umm al-Qura and
@@ -325,9 +290,8 @@ export function hijriIranianFromJalali(j: JalaliDate): string {
   const g = jalaliToGregorianFields(j);
   const hijri = hijriFieldsFromGregorian(g.gy, g.gm, g.gd);
   if (!hijri) return "";
-  const month: string = HIJRI_MONTHS[hijri.m - 1] ?? "";
   const estimated = !IRAN_HIJRI_MONTHS[hijri.y]?.[hijri.m - 1];
-  return `${estimated ? "≈ " : ""}${toFaDigits(hijri.d)} ${month} ${toFaDigits(hijri.y)} ه‍.ق.`;
+  return formatHijriFields({ hy: hijri.y, hm: hijri.m, hd: hijri.d, estimated }, "fa", "era");
 }
 
 // --- Official Iranian holidays via the persian-holidays engine ---
