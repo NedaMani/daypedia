@@ -144,17 +144,18 @@ function toFaDigitsLocal(n: number): string {
 }
 
 const monthRanges = computed(() => {
-  if (!viewed.value) return { gregorian: "", hijri: "" };
+  if (!viewed.value) return { secondary: "", hijri: "" };
   const firstDay = cells.value.find((c) => c.inMonth);
   const lastDay = [...cells.value].reverse().find((c) => c.inMonth);
-  if (!firstDay || !lastDay) return { gregorian: "", hijri: "" };
-  const gregorianMonth = (cell: MonthGridCell) =>
-    format(gregorianFieldsToTehranNoon(cell.gy, cell.gm, cell.gd), "gregorian", { month: "long" });
-  const gregorian = m.month_range(
+  if (!firstDay || !lastDay) return { secondary: "", hijri: "" };
+  const secondaryKind = primaryKind.value === "gregorian" ? "jalali" : "gregorian";
+  const first = gregorianFieldsToTehranNoon(firstDay.gy, firstDay.gm, firstDay.gd);
+  const last = gregorianFieldsToTehranNoon(lastDay.gy, lastDay.gm, lastDay.gd);
+  const secondary = m.month_range(
     {
-      first: gregorianMonth(firstDay),
-      last: gregorianMonth(lastDay),
-      year: toLocaleDigits(lastDay.gy),
+      first: format(first, secondaryKind, { month: "long", timeZone: "Asia/Tehran" }),
+      last: format(last, secondaryKind, { month: "long", timeZone: "Asia/Tehran" }),
+      year: format(last, secondaryKind, { year: "numeric", timeZone: "Asia/Tehran" }),
     },
     options.value,
   );
@@ -171,7 +172,7 @@ const monthRanges = computed(() => {
           options.value,
         )
       : "";
-  return { gregorian, hijri };
+  return { secondary, hijri };
 });
 
 const monthNames = computed<readonly string[]>(() => {
@@ -429,7 +430,7 @@ const kindTitle = computed(() =>
             {{ monthTitle }}
             <Icon name="lucide:chevron-down" class="size-4 text-soft" aria-hidden="true" />
           </span>
-          <span class="mt-0.5 text-xs text-soft">{{ monthRanges.gregorian }}</span>
+          <span class="mt-0.5 text-xs text-soft">{{ monthRanges.secondary }}</span>
           <span class="mt-0.5 text-[11px] leading-tight text-soft">{{ monthRanges.hijri }}</span>
         </button>
         <div
